@@ -12,10 +12,10 @@ compatibility_date = "2026-11-01"
 [vars]
 # Voice (paid Smallest.ai speech). Must be exactly "true" to enable; also requires both
 # secrets and the quota ledger binding below. EMERGENCY DISABLE: set to "false" and push.
-PAID_SPEECH_ENABLED = "false"
+PAID_SPEECH_ENABLED = "true"
 # Estimated spend caps, enforced atomically by the vaani-quota Durable Object.
 DAILY_BUDGET_USD = "0.25"
-LIFETIME_BUDGET_USD = "0.90"
+LIFETIME_BUDGET_USD = "0"  # TEMPORARY: zero-spend ledger verification; restored to 0.90 next commit
 PER_CLIENT_DAILY_REQUESTS = "80"
 
 # Atomic spend ledger: Durable Object hosted by the separate `vaani-quota` Worker (workers/quota).
