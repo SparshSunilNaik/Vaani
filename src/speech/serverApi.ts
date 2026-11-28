@@ -92,7 +92,7 @@ export async function fetchSpeechConfig(): Promise<SpeechConfig | null> {
     if (typeof b?.stt?.available !== 'boolean' || typeof b?.tts?.available !== 'boolean') return null
     return b as SpeechConfig
   } catch {
-    return null // static hosting / functions unavailable → browser speech only
+    return null // static hosting / functions unavailable → voice unavailable, typing mode
   }
 }
 

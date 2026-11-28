@@ -1,0 +1,16 @@
+# Vaani quota ledger: a tiny Worker that hosts one SQLite-backed Durable Object.
+# Pages projects cannot define Durable Objects, so this is deployed separately
+# (`npx wrangler deploy` from this folder) and bound to the Pages project as VAANI_QUOTA_DO.
+# SQLite-backed Durable Objects are available on the Workers Free plan.
+name = "vaani-quota"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = false
+
+[[durable_objects.bindings]]
+name = "LEDGER"
+class_name = "QuotaLedger"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["QuotaLedger"]

@@ -1,27 +1,28 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { Lang } from '../domain/types'
 import { LANGS } from '../domain/types'
 import { LANG_META, tr } from '../ui/strings'
 import { Icon } from '../ui/components'
-import { loadVoices, speak, voiceFor, type VoiceInfo } from '../speech/synth'
 
-function recognitionAvailable() {
-  const w = window as unknown as Record<string, unknown>
-  return Boolean(w.SpeechRecognition || w.webkitSpeechRecognition)
-}
+const VOICE_NAME: Record<string, string> = { meher: 'Meher', deepashri: 'Deepashri' }
 
-export function LanguageScreen({ current, onChoose, onBack }: { current: Lang; onChoose: (l: Lang) => void; onBack: () => void }) {
-  const [voices, setVoices] = useState<Record<Lang, VoiceInfo | null> | null>(null)
+/**
+ * `voices` comes from the speech server's config (null = still loading,
+ * {} = voice not configured on this server).
+ */
+export function LanguageScreen({
+  current,
+  onChoose,
+  onBack,
+  voices,
+}: {
+  current: Lang
+  onChoose: (l: Lang) => void
+  onBack: () => void
+  voices: Partial<Record<Lang, string>> | null
+}) {
   const [selected, setSelected] = useState<Lang>(current)
-  useEffect(() => {
-    loadVoices().then(() => setVoices({ en: voiceFor('en'), hi: voiceFor('hi'), kn: voiceFor('kn') }))
-  }, [])
-  const rec = recognitionAvailable()
-
-  const choose = (l: Lang) => {
-    setSelected(l)
-    if (voiceFor(l)) speak(LANG_META[l].sample, l)
-  }
+  const choose = (l: Lang) => setSelected(l)
 
   return (
     <div className="mx-auto max-w-4xl px-4 pt-4 pb-16 sm:px-6">
@@ -56,15 +57,12 @@ export function LanguageScreen({ current, onChoose, onBack }: { current: Lang; o
                 </span>
               </span>
               <span className="mt-1 text-sm text-ink-3">{LANG_META[l].english}</span>
-              <span className="mt-auto space-y-1 pt-5 text-xs text-ink-2">
-                <span className="flex items-center gap-1.5">
-                  <span className={rec ? 'text-jade' : 'text-vermilion'}>{rec ? Icon.check('size-3.5') : Icon.alert('size-3.5')}</span>
-                  {rec ? 'Speech input available in this browser' : 'Speech input not available here, so you can type instead'}
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span className={v ? 'text-jade' : 'text-marigold'}>{v ? Icon.check('size-3.5') : Icon.alert('size-3.5')}</span>
-                  {voices === null ? 'Checking voices…' : v ? `Spoken replies: ${v.name}` : 'No voice installed, so replies are shown as text'}
-                </span>
+              <span lang={l} className="mt-3 text-[15px] text-ink-2">
+                “{LANG_META[l].sample}”
+              </span>
+              <span className="mt-auto flex items-center gap-1.5 pt-4 text-xs text-ink-2" data-testid={`lang-voice-${l}`}>
+                <span className={v ? 'text-jade' : 'text-ink-3'}>{v ? Icon.check('size-3.5') : Icon.alert('size-3.5')}</span>
+                {voices === null ? 'Checking voice…' : v ? `Speaks and listens · voice ${VOICE_NAME[v] ?? v}` : 'Voice not set up here, so you can type instead'}
               </span>
             </button>
           )

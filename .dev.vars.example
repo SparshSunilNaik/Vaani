@@ -1,9 +1,12 @@
 # Copy to .dev.vars (git-ignored) for `npm run dev:full`. Never commit real values.
+# Use a ROTATED key; never paste keys into chats, screenshots or recordings.
 SMALLEST_API_KEY=
-# Shared access code users must enter to use paid speech (min 8 chars).
+# Access code users must enter to use voice (min 8 chars; use 12+ random characters).
 VAANI_ACCESS_TOKEN=
-# Paid speech is OFF unless this is exactly "true".
+# Voice is OFF unless this is exactly "true".
 PAID_SPEECH_ENABLED=false
+# Spending caps, enforced atomically by the quota ledger (run `npm run dev:quota` in another terminal).
 DAILY_BUDGET_USD=0.25
 LIFETIME_BUDGET_USD=1.00
 PER_CLIENT_DAILY_REQUESTS=80
+# Do NOT set ALLOW_KV_QUOTA except for private experiments: the KV ledger is not atomic.

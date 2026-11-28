@@ -21,6 +21,14 @@ async function speak(page: Page, text: string) {
   await expect(mic).not.toHaveAttribute('data-mic-state', 'listening')
 }
 
+/** Typing is tucked behind "Type instead" while voice works; it is shown directly otherwise. */
+async function typeAnswer(page: Page, text: string) {
+  const toggle = page.getByTestId('type-instead')
+  if (await toggle.isVisible()) await toggle.click()
+  await page.getByTestId('typed-input').fill(text)
+  await page.getByTestId('typed-send').click()
+}
+
 async function prompt(page: Page) {
   return (await page.getByTestId('vaani-prompt').first().textContent()) ?? ''
 }
@@ -40,7 +48,7 @@ async function startInterview(page: Page, lang: 'en' | 'hi' | 'kn' = 'en') {
   await page.getByTestId('start').click()
   await page.getByTestId(`lang-${lang}`).click()
   await page.getByTestId('lang-continue').click()
-  await page.getByTestId('voice-consent').check()
+  await page.getByTestId('speech-consent').check()
   await page.getByTestId('begin').click()
   await expect(page.getByText('Simulated speech input (automated test mode)')).toBeVisible()
 }
@@ -168,29 +176,36 @@ test('microphone permission denial shows guidance and typing still works', async
   await page.getByTestId('mic').click()
   await page.evaluate(() => window.__vaaniSim!.fail('permission_denied'))
   await expect(page.getByTestId('mic-error')).toContainText('Microphone access was blocked')
-  await page.getByTestId('typed-input').fill('My name is Ananya Rao')
-  await page.getByTestId('typed-send').click()
+  await typeAnswer(page, 'My name is Ananya Rao')
   expect(await prompt(page)).toContain('Ananya Rao')
 })
 
-test('without simulation, a browser lacking speech recognition falls back to typing', async ({ page }) => {
-  await page.addInitScript(() => {
-    // @ts-expect-error remove API to emulate an unsupported browser
-    delete window.webkitSpeechRecognition
-    // @ts-expect-error same
-    delete window.SpeechRecognition
-  })
+test('credential-free: no speech server → voice clearly unavailable, whole form completed by typing, PDF downloaded', async ({ page }) => {
+  // No ?simulate and no Functions behind vite preview: /api/speech/config is unavailable.
   await page.goto('/')
   await page.getByTestId('start').click()
+  await expect(page.getByTestId('lang-voice-en')).toContainText('Voice not set up here')
   await page.getByTestId('lang-en').click()
   await page.getByTestId('lang-continue').click()
-  await page.getByTestId('voice-consent').check()
+  await expect(page.getByTestId('voice-panel')).toHaveAttribute('data-voice', 'unavailable')
+  await expect(page.getByTestId('speech-consent')).toHaveCount(0)
   await page.getByTestId('begin').click()
-  await expect(page.getByText('does not support speech recognition')).toBeVisible()
-  await expect(page.getByTestId('mic')).toBeDisabled()
-  await page.getByTestId('typed-input').fill('Ananya Rao')
-  await page.getByTestId('typed-send').click()
-  expect(await prompt(page)).toContain('Ananya Rao')
+  await expect(page.getByTestId('voice-unavailable')).toBeVisible()
+  await expect(page.getByTestId('mic')).toHaveCount(0) // no broken mic button
+  for (const t of [
+    'My name is Ananya Rao', 'yes', '14 August 2006', 'yes', 'Government First Grade College Dharwad', 'yes', 'B.Com second year', 'yes',
+    'My father is a farmer, and our annual family income is eighty thousand', 'yes',
+    'Actually, change our annual income to ninety thousand', 'yes',
+    'Dharwad', 'yes', '98450 12345', 'yes', 'skip', 'I agree', 'yes',
+  ]) await typeAnswer(page, t)
+  await expect(page.locator('main')).toHaveAttribute('data-stage', 'review')
+  await expect(page.getByTestId('value-annualIncome')).toContainText('₹90,000')
+  await expect(page.getByTestId('value-guardianOccupation')).toContainText('Farmer (Father)')
+  await page.getByTestId('to-confirmation').click()
+  await page.getByTestId('final-consent').check()
+  await page.getByTestId('generate').click()
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download').click()])
+  expect(readFileSync((await download.path())!).subarray(0, 5).toString()).toBe('%PDF-')
 })
 
 test('uploading an unsupported document is rejected honestly; the blank template is recognised', async ({ page }) => {
@@ -202,4 +217,50 @@ test('uploading an unsupported document is rejected honestly; the blank template
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download blank sample' }).click()])
   await page.getByTestId('upload-input').setInputFiles((await download.path())!)
   await expect(page.getByTestId('upload-result')).toContainText('Recognised')
+})
+
+test('navigation cannot bypass confirmation; PDF only after final approval', async ({ page }) => {
+  await startInterview(page)
+  await speak(page, 'My name is Ananya Rao')
+  await page.getByTestId('go-review').click() // jump to review early
+  await expect(page.locator('main')).toHaveAttribute('data-stage', 'review')
+  await expect(page.getByTestId('readiness')).toContainText('Still missing')
+  await expect(page.getByTestId('to-confirmation')).toBeDisabled()
+  await expect(page.getByTestId('generate')).toHaveCount(0)
+})
+
+test('Clear session removes saved answers, settings and access code', async ({ page }) => {
+  await startInterview(page)
+  await speak(page, 'My name is Ananya Rao')
+  await speak(page, 'yes')
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('vaani.')).length)).toBeGreaterThan(0)
+  page.once('dialog', (d) => d.accept())
+  await page.getByTestId('clear-session').click()
+  await expect(page.locator('main')).toHaveAttribute('data-stage', 'start')
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('vaani.')))).toEqual([])
+  await page.reload()
+  await expect(page.getByTestId('resume')).toHaveCount(0)
+})
+
+test('hostel form (second template) completes without credentials and downloads a PDF', async ({ page }) => {
+  await page.goto('/')
+  await page.getByTestId('start').click()
+  await page.getByTestId('lang-en').click()
+  await page.getByTestId('lang-continue').click()
+  await page.getByTestId('form-hostel-request').click()
+  await page.getByTestId('begin').click()
+  for (const t of [
+    'Ananya Rao', 'yes', 'KLE Technological University', 'yes',
+    'My home is in Belgaum district, about 120 kilometres away', 'yes',
+    'nine eight four five zero one two three four five', 'yes',
+    'pure veg please', 'yes', 'I agree', 'yes',
+  ]) await typeAnswer(page, t)
+  await expect(page.locator('main')).toHaveAttribute('data-stage', 'review')
+  await expect(page.getByTestId('value-homeDistrict')).toContainText('Belagavi')
+  await page.getByTestId('to-confirmation').click()
+  await page.getByTestId('final-consent').check()
+  await page.getByTestId('generate').click()
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download').click()])
+  expect(download.suggestedFilename()).toMatch(/^hostel-request-/)
+  expect(readFileSync((await download.path())!).subarray(0, 5).toString()).toBe('%PDF-')
 })

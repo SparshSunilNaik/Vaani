@@ -1,0 +1,18 @@
+{
+ "provider": "smallest-pulse",
+ "path": "acoustic (macOS voice → speakers → Mac mic → Chrome)",
+ "items": [
+  {
+   "id": "en-family",
+   "transcript": "My father is a farmer, and our annual family income is eighty thousand rupees.",
+   "latencyMs": 1910,
+   "error": null
+  },
+  {
+   "id": "kn-correction",
+   "transcript": "ಆದಾಯವನ್ನು ತೊಂಬತ್ತು ಸಾವಿರಕ್ಕೆ ಬದಲಾಯಿಸಿ",
+   "latencyMs": 2082,
+   "error": null
+  }
+ ]
+}

@@ -7,27 +7,25 @@ import { tr } from '../ui/strings'
 import { blankTemplateBlob, identifyUpload, triggerDownload } from '../pdf/browser'
 import type { Settings } from '../ui/useSession'
 import type { SpeechConfig } from '../speech/serverApi'
-import { SpeechSettingsPanel } from '../ui/SpeechSettings'
+import { VoiceConsentPanel } from '../ui/SpeechSettings'
 
 export function DocumentScreen({
   session,
   lang,
-  voiceConsent,
-  setVoiceConsent,
   onChooseForm,
   onBegin,
   onBack,
   settings,
   setSettings,
   speechConfig,
+  simulated,
 }: {
+  simulated: boolean
   settings: Settings
   setSettings: (p: Partial<Settings>) => void
   speechConfig: SpeechConfig | null
   session: Session
   lang: Lang
-  voiceConsent: boolean
-  setVoiceConsent: (v: boolean) => void
   onChooseForm: (id: string) => void
   onBegin: () => void
   onBack: () => void
@@ -127,32 +125,15 @@ export function DocumentScreen({
           </h2>
           <ul className="mt-3 space-y-2 text-[15px] text-ink-2">
             <li>• Answers are kept <strong>only in this browser</strong> (local storage) so you can resume. Use “Clear session” to delete them.</li>
-            <li>• Vaani <strong>never stores audio</strong>. Answers are interpreted on this device.</li>
+            <li>• Vaani <strong>never stores audio</strong>. Your answers are interpreted on this device.</li>
             <li>
-              • If you choose the optional <strong>Smallest.ai</strong> engine below, your recorded answers and Vaani’s replies go through Vaani’s server to
-              Smallest.ai, a third-party speech service. This happens only with your separate consent.
-            </li>
-            <li>
-              • Speech recognition is done by your <strong>browser's speech service</strong>. In Google Chrome your voice is sent to Google's servers to be
-              transcribed. Safari uses Apple's service.
+              • Voice uses <strong>Smallest.ai</strong>. Your recorded answer and Vaani’s spoken replies pass through Vaani’s server to Smallest.ai, and only
+              after you allow it below.
             </li>
           </ul>
-          <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl bg-paper-2/70 p-4">
-            <input
-              type="checkbox"
-              className="mt-1 size-5 accent-[var(--color-jade)]"
-              checked={voiceConsent}
-              onChange={(e) => setVoiceConsent(e.target.checked)}
-              data-testid="voice-consent"
-            />
-            <span className="text-[15px]">
-              <strong>Allow browser voice input.</strong> I understand my speech will be processed by my browser's speech service. If you leave this unticked,
-              you can type every answer instead.
-            </span>
-          </label>
         </section>
 
-        <SpeechSettingsPanel settings={settings} setSettings={setSettings} config={speechConfig} />
+        <VoiceConsentPanel settings={settings} setSettings={setSettings} config={speechConfig} simulated={simulated} />
 
         <button className="btn btn-primary mt-6 w-full text-lg sm:w-auto" onClick={onBegin} disabled={!session.formId} data-testid="begin">
           {Icon.mic('size-5')} {tr('begin', lang)}

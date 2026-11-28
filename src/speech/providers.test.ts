@@ -4,15 +4,22 @@ import { join, resolve } from 'node:path'
 import { PulseRecognizer, mapServerError } from './pulseRecognizer'
 import { chunkText, CHUNK_CHARS, LightningTTS } from './tts'
 import { parseTranscript, SpeechServerError } from './serverApi'
-import { createRecognizerFor } from '../ui/useVoice'
+import { createRecognizer } from '../ui/useVoice'
 import { isStaticPrompt } from '../domain/staticPrompts'
 import { scholarshipForm } from '../domain/forms'
 import { say } from '../domain/messages'
 
-describe('provider selection', () => {
-  it('creates the configured recognizer', () => {
-    expect(createRecognizerFor('pulse').kind).toBe('pulse')
-    expect(createRecognizerFor('browser').kind).toBe('webspeech')
+describe('single speech provider', () => {
+  it('uses Smallest.ai Pulse for recognition (simulation only when explicitly requested)', () => {
+    expect(createRecognizer().kind).toBe('pulse')
+  })
+  it('has no browser-native speech code left in the app', () => {
+    const root = resolve(__dirname, '../..')
+    const walk = (d: string): string[] =>
+      readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]))
+    for (const f of walk(join(root, 'src')).filter((f) => !f.endsWith('.test.ts'))) {
+      expect(readFileSync(f, 'utf8'), f).not.toMatch(/webkitSpeechRecognition|speechSynthesis|SpeechSynthesisUtterance/)
+    }
   })
 })
 
@@ -34,7 +41,7 @@ describe('Pulse recognizer (server mocked)', () => {
     ['rate_limited', 'quota_exceeded'],
     ['access_denied', 'access_denied'],
     ['upstream_auth', 'service_unavailable'],
-    ['upstream_timeout', 'service_unavailable'],
+    ['upstream_timeout', 'timeout'],
     ['paid_speech_disabled', 'service_unavailable'],
     ['network', 'network'],
   ])('maps server error %s to %s without falling back to another service', async (code, kind) => {
@@ -77,7 +84,7 @@ describe('response validation', () => {
 
 describe('Lightning TTS provider (server mocked)', () => {
   const blob = () => ({ audio: new Blob([new Uint8Array(500)], { type: 'audio/mpeg' }), latencyMs: 900 })
-  it('reports failure so the caller can fall back to the device voice', async () => {
+  it('reports failure so the caller can show the reply as text and offer a retry', async () => {
     const t = new LightningTTS({ en: 'meher' }, async () => {
       throw new SpeechServerError('upstream_error')
     })

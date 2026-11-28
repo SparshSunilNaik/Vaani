@@ -4,14 +4,14 @@
  *
  * Acoustic loopback: launches Google Chrome, opens Vaani, reaches the right
  * question by typing earlier answers, presses the mic button, then plays the
- * corpus utterance OUT LOUD with a macOS voice. The chosen provider hears it
- * through the physical microphone:
- *   browser → Chrome Web Speech API (Google)
- *   pulse   → Vaani's capture + /api/speech/stt → Smallest.ai Pulse (PAID; needs --yes-spend)
- * Providers are interleaved per utterance so both face the same room conditions.
+ * corpus utterance OUT LOUD with a macOS voice. Vaani's capture hears it through
+ * the physical microphone and sends it via /api/speech/stt to Smallest.ai Pulse
+ * (PAID; needs --yes-spend). Browser-native speech was removed in v0.3; its
+ * earlier results are kept in eval/results/acoustic-browser*.json for reference.
  *
- *   npm run dev:full    # terminal 1 (serves app + functions on :8788)
- *   PROVIDERS=browser,pulse node scripts/real-speech-check.mjs --yes-spend [baseUrl]
+ *   npm run dev:quota   # terminal 1 (atomic quota ledger on :8789)
+ *   npm run dev:full    # terminal 2 (app + functions on :8788)
+ *   node scripts/real-speech-check.mjs --yes-spend [baseUrl]
  *
  * Output: eval/results/acoustic-<provider>.json (score with `npm run eval`).
  * Latency = end of playback → transcript appears in the conversation.
@@ -21,13 +21,13 @@ import { spawn } from 'node:child_process'
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 
 const BASE = process.argv.find((a) => a.startsWith('http')) ?? 'http://localhost:8788'
-const PROVIDERS = (process.env.PROVIDERS ?? 'browser').split(',')
-if (PROVIDERS.includes('pulse') && !process.argv.includes('--yes-spend')) {
+const PROVIDERS = ['pulse']
+if (!process.argv.includes('--yes-spend')) {
   console.error('The pulse provider makes PAID requests. Re-run with --yes-spend.')
   process.exit(2)
 }
 const ONLY = process.env.CASES?.split(',')
-const TOKEN = PROVIDERS.includes('pulse') ? readFileSync('.dev.vars', 'utf8').match(/^VAANI_ACCESS_TOKEN=(.*)$/m)?.[1]?.trim() : ''
+const TOKEN = readFileSync('.dev.vars', 'utf8').match(/^VAANI_ACCESS_TOKEN=(.*)$/m)?.[1]?.trim()
 const corpus = JSON.parse(readFileSync('scripts/speech-corpus.json', 'utf8')).items.filter((c) => !ONLY || ONLY.includes(c.id))
 
 const SETUP = {
@@ -63,6 +63,7 @@ let pulseUsd = 0
 for (const c of corpus) {
   for (const provider of PROVIDERS) {
     const browser = await chromium.launch({ channel: 'chrome', headless: false, args: ['--use-fake-ui-for-media-stream'] })
+    void provider
     const page = await browser.newPage()
     const rec = { id: c.id, transcript: null, latencyMs: null, error: null }
     try {
@@ -72,17 +73,13 @@ for (const c of corpus) {
       await page.getByTestId('start').click()
       await page.getByTestId(`lang-${c.lang}`).click()
       await page.getByTestId('lang-continue').click()
-      if (provider === 'pulse') {
-        await page.getByTestId('stt-pulse').check()
-        await page.getByTestId('premium-consent').check()
-        await page.getByTestId('access-code').fill(TOKEN)
-        await page.getByTestId('access-code').blur()
-      } else {
-        await page.getByTestId('voice-consent').check()
-      }
+      await page.getByTestId('speech-consent').check()
+      await page.getByTestId('access-code').fill(TOKEN)
+      await page.getByTestId('access-code').blur()
       await page.getByTestId('begin').click()
       await page.getByTestId('tts-toggle').uncheck()
       for (const t of prefix(c)) {
+        if (await page.getByTestId('type-instead').isVisible()) await page.getByTestId('type-instead').click()
         await page.getByTestId('typed-input').fill(t)
         await page.getByTestId('typed-send').click()
       }
@@ -120,7 +117,7 @@ for (const c of corpus) {
 }
 
 mkdirSync('eval/results', { recursive: true })
-for (const p of PROVIDERS) writeFileSync(`eval/results/acoustic-${p}.json`, JSON.stringify(results[p], null, 1))
+for (const p of PROVIDERS) writeFileSync(`eval/results/acoustic-${p}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(results[p], null, 1))
 if (pulseUsd > 0) {
   const n = results.pulse.items.length
   appendFileSync(

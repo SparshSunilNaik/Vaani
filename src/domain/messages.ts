@@ -7,9 +7,9 @@ const t = (en: Tpl, hi: Tpl, kn: Tpl): LTpl => ({ en, hi, kn })
 
 export const M = {
   intro: t(
-    (p) => `Namaste! I'm Vaani. I'll help you fill the ${p.form} by talking. Tap the microphone whenever you're ready to answer, and say "repeat" if you want me to ask again.`,
-    (p) => `नमस्ते! मैं वाणी हूं। मैं बातचीत के ज़रिए ${p.form} भरने में आपकी मदद करूंगी। जवाब देने के लिए माइक्रोफ़ोन दबाइए, और दोबारा सुनने के लिए "फिर से" कहिए।`,
-    (p) => `ನಮಸ್ಕಾರ! ನಾನು ವಾಣಿ. ಮಾತನಾಡುತ್ತಲೇ ${p.form} ತುಂಬಲು ನಾನು ಸಹಾಯ ಮಾಡುತ್ತೇನೆ. ಉತ್ತರಿಸಲು ಮೈಕ್ರೋಫೋನ್ ಒತ್ತಿ, ಮತ್ತೆ ಕೇಳಲು "ಮತ್ತೊಮ್ಮೆ" ಎನ್ನಿ.`,
+    (p) => `Namaste! I'm Vaani. I'll help you fill the ${p.form} by talking. Tap the microphone or type whenever you're ready to answer, and say "repeat" if you want me to ask again.`,
+    (p) => `नमस्ते! मैं वाणी हूं। मैं बातचीत के ज़रिए ${p.form} भरने में आपकी मदद करूंगी। जवाब देने के लिए माइक्रोफ़ोन दबाइए या टाइप कीजिए, और दोबारा सुनने के लिए "फिर से" कहिए।`,
+    (p) => `ನಮಸ್ಕಾರ! ನಾನು ವಾಣಿ. ಮಾತನಾಡುತ್ತಲೇ ${p.form} ತುಂಬಲು ನಾನು ಸಹಾಯ ಮಾಡುತ್ತೇನೆ. ಉತ್ತರಿಸಲು ಮೈಕ್ರೋಫೋನ್ ಒತ್ತಿ ಅಥವಾ ಟೈಪ್ ಮಾಡಿ, ಮತ್ತೆ ಕೇಳಲು "ಮತ್ತೊಮ್ಮೆ" ಎನ್ನಿ.`,
   ),
   confirm: t(
     (p) => `I've noted ${p.items}. Is that correct?`,

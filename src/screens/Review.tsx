@@ -7,7 +7,7 @@ import { errorText } from '../domain/validation'
 import { displayStatus, Icon, MicButton, Notice, StatusChip } from '../ui/components'
 import { tr } from '../ui/strings'
 import type { useVoice } from '../ui/useVoice'
-import { TypedAnswer, VoiceStatus } from './Conversation'
+import { TypedAnswer, VoiceStatus, type VoiceMode } from './Conversation'
 
 type Voice = ReturnType<typeof useVoice>
 
@@ -15,13 +15,13 @@ export function Review({
   session,
   dispatch,
   voice,
-  micAllowed,
+  mode,
   onAnswer,
 }: {
   session: Session
   dispatch: (e: Event) => void
   voice: Voice
-  micAllowed: boolean
+  mode: VoiceMode
   onAnswer: (text: string, source: 'typed') => void
 }) {
   const lang = session.lang
@@ -45,7 +45,9 @@ export function Review({
 
       {/* Voice correction */}
       <section aria-label={tr('sayCorrection', lang)} className="card mt-6 flex flex-col gap-5 p-5 sm:flex-row sm:items-center">
-        <MicButton state={voice.state} lang={lang} size="md" onPress={() => (voice.state === 'listening' ? voice.stopListening() : voice.startListening())} disabled={!micAllowed || (!voice.recognitionSupported && !voice.simulated)} />
+        {mode === 'ready' && (
+          <MicButton state={voice.state} lang={lang} size="md" onPress={() => (voice.state === 'listening' ? voice.stopListening() : voice.startListening())} disabled={!voice.recognitionSupported} />
+        )}
         <div className="min-w-0 flex-1 space-y-3">
           <div>
             <p className="font-semibold">{tr('sayCorrection', lang)}</p>
@@ -72,8 +74,8 @@ export function Review({
               </button>
             </div>
           )}
-          <TypedAnswer lang={lang} onSubmit={(t) => onAnswer(t, 'typed')} label={tr('correctionHint', lang)} />
-          <VoiceStatus voice={voice} lang={lang} micAllowed={micAllowed} />
+          <TypedAnswer lang={lang} onSubmit={(t) => onAnswer(t, 'typed')} label={tr('correctionHint', lang)} prominent={mode !== 'ready' || !!voice.error} />
+          <VoiceStatus voice={voice} mode={mode} />
         </div>
       </section>
 

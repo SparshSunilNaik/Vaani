@@ -1,6 +1,6 @@
 # Vaani — Architecture
 
-Vaani is a **static single-page app** (React 19 + TypeScript + Vite + Tailwind CSS v4). It has no backend. All interpretation, validation and PDF generation run in the browser, so it deploys to Cloudflare Pages as plain files (`dist/`).
+Vaani is a **static single-page app** (React 19 + TypeScript + Vite + Tailwind CSS v4) plus three small **Cloudflare Pages Functions** for speech, and a tiny **Worker hosting a Durable Object** for atomic spend limits. Interpretation, validation and PDF generation all run in the browser. The server parts exist only to keep the Smallest.ai key secret and to bound spending.
 
 ## Layers
 
@@ -21,17 +21,17 @@ src/
 │   ├── lexicon.ts       Concepts: occupations, relations, courses, districts, intent cues
 │   └── extract.ts       Typed extractors that return a value OR a clarification request
 ├── speech/          Speech providers behind interfaces
-│   ├── recognizer.ts    Recognizer interface; WebSpeechRecognizer; SimulatedRecognizer (tests only)
+│   ├── recognizer.ts    Recognizer interface; SimulatedRecognizer (automated tests only, labelled in the UI)
 │   ├── pulseRecognizer.ts  Smallest.ai Pulse via /api/speech/stt
 │   ├── audio.ts         Mic capture (AudioWorklet), windowed energy VAD/end-pointer, WAV encoder
-│   ├── tts.ts           SpeechSynthesisProvider: BrowserTTS, LightningTTS (chunking, static-prompt cache)
+│   ├── tts.ts           LightningTTS: sentence chunking, one clip at a time, static-prompt-only cache
 │   ├── serverApi.ts     Client for Vaani's own /api/speech/* (timeouts, response validation)
-│   └── synth.ts         speechSynthesis wrapper with per-language voice selection
 functions/           Cloudflare Pages Functions (server side; holds the API key)
 ├── api/speech/config.ts   GET: availability + fixed models/voices (no secrets)
 ├── api/speech/stt.ts      POST WAV → Pulse (en/hi pre-recorded, kn India-region streaming)
 ├── api/speech/tts.ts      POST {text, lang} → Lightning v3.1 Pro MP3
-└── _lib/                  guard (enable flag + access token + origin), quota (KV budgets), wav validation, smallest client
+└── _lib/                  guard (enable flag + access token + origin + ledger), quota (DO ledger; KV opt-in), wav validation, smallest client
+workers/quota/       Separate Worker: QuotaLedger Durable Object (SQLite, atomic transactionSync reservations)
 ├── pdf/
 │   ├── buildPdf.ts      pdf-lib template renderer + template identification
 │   └── browser.ts       Font loading, canvas shaping for Indic text, download
@@ -67,14 +67,14 @@ Each field value carries **provenance**:
 ## Voice pipeline
 
 ```
-[Mic button] → Recognizer (Web Speech API) → transcript (interim shown live)
+[Mic button] → capture + end-pointing → /api/speech/stt → Smallest.ai Pulse → transcript
       → reduce(UTTERANCE) → dialogue.interpret() → extractors → setFieldValue → validate
       → reply appended to transcript → useVoice.speak() → (optional hands-free listen)
 ```
 
 - The microphone opens **only** when the user taps it. The opt-in "listen automatically" setting starts listening after Vaani finishes speaking, and the listening state is always shown.
 - Recognition is **aborted before Vaani speaks**. Tapping the mic during speech cancels the speech first, then listens (interruption). This stops Vaani's own voice being heard as an answer.
-- Recognizer errors map to explicit states: permission denied, no microphone, no speech, network, language unsupported, unsupported browser, failed. A typed answer box is always available.
+- Recognizer errors map to explicit states: permission denied, no microphone, no speech, network, timeout, service unavailable, quota exhausted, access denied, unsupported, failed. Retryable errors offer **Try again**. Typing is always available: tucked behind "Type instead" while voice works, and prominent otherwise.
 
 ### Dialogue rules (`dialogue.ts`)
 
@@ -104,17 +104,32 @@ The `extractField(field, text, ctx)` boundary is where an LLM interpreter could 
 ```
 mic → AudioWorklet → 30 ms windows → end-pointer (calibrated noise floor, 2-window hysteresis,
       relative-to-speaker threshold, 1.6 s end silence, 30 s cap; auto-gain off) → peak-normalised 16 kHz WAV
-    → POST /api/speech/stt (x-vaani-access) → guard → WAV header validation → KV budget reservation
+    → POST /api/speech/stt (x-vaani-access) → guard → WAV header validation → atomic Durable Object reservation
     → Pulse (en/hi: POST /waves/v1/stt/?model=pulse; kn: wss api.india.smallest.ai/waves/v1/stt/live)
-    → { text } → same dialogue engine as browser speech
+    → { text } → deterministic dialogue engine (also used for typed answers)
 reply text → chunk ≤ 240 chars → POST /api/speech/tts → Lightning v3.1 Pro (voice fixed per language) → MP3 → <audio>
 ```
 
-- **Provider selection** lives in Settings (`sttProvider`, `ttsProvider`), with two separate consents (browser speech service; Smallest.ai). The mic opens only for a provider the user consented to. If Pulse is unavailable, Vaani uses browser speech only when that was separately allowed; otherwise it offers typing.
+- **Single provider, three voice modes**: `ready` (server configured and user consented), `no-consent` (mic hidden, explanation shown) and `unavailable` (no speech server, e.g. a credential-free clone: mic hidden, typing prominent). There is no fallback to browser speech.
 - **Failures**:
-  - Errors map to explicit states (service unavailable, quota exhausted, access denied).
   - Session state is never touched by a failed request.
-  - A TTS failure falls back to the device voice for that one reply, with a visible notice.
+  - If a TTS reply fails, its text stays on screen with **Play again**.
+
+## Spending ledger (Durable Object)
+
+```
+Pages Function ── env.VAANI_QUOTA_DO.get(idFromName('global')).fetch('/reserve') ──► QuotaLedger (workers/quota)
+                                                                                     transactionSync {
+                                                                                       read day / lifetime / client count
+                                                                                       refuse if any cap would be exceeded
+                                                                                       write new totals
+                                                                                     }  ← atomic: no await inside
+```
+
+- Reservations use the worst-case estimated cost from published prices.
+- The reservation is refunded only when the provider rejected the call without billing (auth or rate-limit errors).
+- If the ledger is unreachable, the function **fails closed** (no paid call).
+- `scripts/quota-concurrency-check.mjs` shows exact enforcement under 200 concurrent requests in the local Workers runtime.
 - **Echo/overlap**:
   - Recognition is aborted before any playback.
   - One audio element at a time; interrupting cancels playback.
@@ -136,5 +151,5 @@ reply text → chunk ≤ 240 chars → POST /api/speech/tts → Lightning v3.1 P
 ## Persistence and privacy
 
 - `localStorage['vaani.session.v1']` holds the session: field values, transcript text and status. `vaani.settings.v1` holds the settings: voice consent, voice replies and hands-free. "Clear session" deletes both.
-- Audio is never recorded or stored by Vaani. The Web Speech API streams audio to the browser vendor's recogniser: **Google for Chrome**, Apple for Safari. Vaani asks for explicit consent before enabling the mic.
+- Audio is held in memory for one request and is never stored. With consent, the recorded answer and reply text pass through the Pages Functions to Smallest.ai. Responses are `no-store`, and only non-personal prompts are cached (in memory).
 - Without premium speech, nothing is sent to Vaani's server. With it, audio and reply text pass through the Pages Functions to Smallest.ai and are not stored.

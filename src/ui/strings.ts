@@ -76,7 +76,6 @@ const S = {
   openPdf: { en: 'Open in new tab', hi: 'नए टैब में खोलें', kn: 'ಹೊಸ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ತೆರೆಯಿರಿ' },
   nextSteps: { en: 'What to do next', hi: 'आगे क्या करें', kn: 'ಮುಂದೇನು ಮಾಡಬೇಕು' },
   newApp: { en: 'Start a new application', hi: 'नया आवेदन शुरू करें', kn: 'ಹೊಸ ಅರ್ಜಿ ಆರಂಭಿಸಿ' },
-  textOnly: { en: 'No {lang} voice is installed on this device, so Vaani will show its replies as text.', hi: 'इस डिवाइस पर {lang} आवाज़ नहीं है, इसलिए वाणी के जवाब लिखे हुए दिखेंगे।', kn: 'ಈ ಸಾಧನದಲ್ಲಿ {lang} ಧ್ವನಿ ಇಲ್ಲ, ಆದ್ದರಿಂದ ವಾಣಿಯ ಉತ್ತರಗಳು ಪಠ್ಯವಾಗಿ ಕಾಣುತ್ತವೆ.' },
   voiceOn: { en: 'Voice replies', hi: 'आवाज़ में जवाब', kn: 'ಧ್ವನಿ ಉತ್ತರ' },
   handsFree: { en: 'Listen automatically after each question', hi: 'हर सवाल के बाद अपने आप सुनें', kn: 'ಪ್ರತಿ ಪ್ರಶ್ನೆಯ ನಂತರ ಸ್ವಯಂ ಆಲಿಸಿ' },
 } as const

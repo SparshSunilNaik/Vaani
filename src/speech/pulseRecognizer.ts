@@ -23,6 +23,8 @@ export function mapServerError(code: string): RecognizerErrorKind {
       return 'no_speech'
     case 'network':
       return 'network'
+    case 'upstream_timeout':
+      return 'timeout'
     default:
       return 'service_unavailable'
   }

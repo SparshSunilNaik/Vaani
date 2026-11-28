@@ -8,7 +8,7 @@
  */
 import type { FieldDef, FieldState, FormDef, Lang, Provenance } from './types'
 import { extractField } from '../nlu/extract'
-import { getForm } from './forms'
+import { FORMS, getForm } from './forms'
 import { validateValue } from './validation'
 import { handleUtterance } from './dialogue'
 import type { ClarifyReason } from '../nlu/extract'
@@ -173,7 +173,10 @@ export function reduce(s: Session, e: Event): Session {
       return moveTo({ ...newSession(), lang: s.lang }, 'language')
     case 'CHOOSE_LANGUAGE':
       if (s.stage !== 'language' && s.stage !== 'document') return s
-      return s.stage === 'language' ? moveTo({ ...s, lang: e.lang }, 'document') : { ...s, lang: e.lang }
+      if (s.stage !== 'language') return { ...s, lang: e.lang }
+      // Arrive at the document step with the primary form already selected (no empty frame).
+      const withForm = s.formId ? s : { ...s, formId: FORMS[0].id, fields: initFields(FORMS[0]) }
+      return moveTo({ ...withForm, lang: e.lang }, 'document')
     case 'CHOOSE_FORM': {
       if (s.stage !== 'document') return s
       const form = getForm(e.formId)

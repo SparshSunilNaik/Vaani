@@ -1,38 +1,22 @@
 /**
- * Speech synthesis providers.
- *
- * - BrowserTTS: window.speechSynthesis (existing behaviour, credential-free).
- * - LightningTTS: Smallest.ai Lightning v3.1 Pro via Vaani's /api/speech/tts.
+ * Speech synthesis: Smallest.ai Lightning v3.1 Pro via Vaani's /api/speech/tts.
  *
  * Only one utterance plays at a time; cancel() stops playback immediately.
- * LightningTTS caches audio in memory ONLY for static, non-personal prompts
- * (question texts, fixed phrases). Read-backs containing the user's data are
- * never cached or persisted.
+ * Audio is cached in memory ONLY for static, non-personal prompts (question
+ * texts, fixed phrases). Read-backs containing the user's data are never
+ * cached or persisted. On failure the caller shows the reply as text and
+ * offers a retry; there is no fallback to another speech engine.
  */
 import type { Lang } from '../domain/types'
-import { cancelSpeech, speak as browserSpeak, voiceFor } from './synth'
 import { synthesize } from './serverApi'
 
 export type SpeakResult = 'ended' | 'cancelled' | 'unavailable' | 'failed'
 
 export interface SpeechSynthesisProvider {
-  readonly kind: 'browser' | 'lightning'
+  readonly kind: 'lightning'
   available(lang: Lang): boolean
   speak(text: string, lang: Lang, opts?: { cacheable?: boolean }): { done: Promise<SpeakResult> }
   cancel(): void
-}
-
-export class BrowserTTS implements SpeechSynthesisProvider {
-  readonly kind = 'browser' as const
-  available(lang: Lang) {
-    return voiceFor(lang) !== null
-  }
-  speak(text: string, lang: Lang) {
-    return browserSpeak(text, lang)
-  }
-  cancel() {
-    cancelSpeech()
-  }
 }
 
 const CACHE_LIMIT = 40

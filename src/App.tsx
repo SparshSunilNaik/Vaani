@@ -6,7 +6,7 @@ import { tr, LANG_META } from './ui/strings'
 import { Home } from './screens/Home'
 import { LanguageScreen } from './screens/Language'
 import { DocumentScreen } from './screens/DocumentScreen'
-import { Conversation } from './screens/Conversation'
+import { Conversation, type VoiceMode } from './screens/Conversation'
 import { Review } from './screens/Review'
 import { Complete, Confirmation } from './screens/Finish'
 import { FORMS, getForm } from './domain/forms'
@@ -14,7 +14,7 @@ import { LANGS, type Lang } from './domain/types'
 import { makePdfBlob } from './pdf/browser'
 import { fetchSpeechConfig, type SpeechConfig } from './speech/serverApi'
 import { isStaticPrompt } from './domain/staticPrompts'
-import { SpeechChip } from './ui/SpeechSettings'
+import { isSimulationRequested } from './speech/recognizer'
 
 export default function App() {
   const [session, dispatch] = useSession()
@@ -30,22 +30,25 @@ export default function App() {
   const inConversation = session.stage === 'interview' || session.stage === 'review'
 
   const [speechConfig, setSpeechConfig] = useState<SpeechConfig | null>(null)
+  const [configLoaded, setConfigLoaded] = useState(false)
   useEffect(() => {
-    fetchSpeechConfig().then(setSpeechConfig)
+    fetchSpeechConfig().then((c) => {
+      setSpeechConfig(c)
+      setConfigLoaded(true)
+    })
   }, [])
-  // Premium providers are used only when the server offers them AND the user consented.
-  // If unavailable, recognition falls back to the browser only if the user consented to that too.
-  const premiumStt = settings.sttProvider === 'pulse' && !!speechConfig?.stt.available
-  const premiumTts = settings.ttsProvider === 'lightning' && !!speechConfig?.tts.available && settings.premiumConsent
-  const stt: 'browser' | 'pulse' = premiumStt ? 'pulse' : 'browser'
-  const micAllowed = stt === 'pulse' ? settings.premiumConsent : settings.voiceConsent
+  // Smallest.ai is the only speech service. Voice needs a configured server AND consent.
+  // (?simulate=1 is an explicitly labelled automated-test mode.)
+  const simulated = isSimulationRequested()
+  const speechAvailable = simulated || !!speechConfig?.stt.available
+  const micAllowed = speechAvailable && settings.speechConsent
+  const voiceMode: VoiceMode = !speechAvailable ? 'unavailable' : settings.speechConsent ? 'ready' : 'no-consent'
 
   const voice = useVoice({
     lang,
     micAllowed,
-    stt,
-    tts: premiumTts ? 'lightning' : 'browser',
-    lightningVoices: speechConfig?.tts.voices,
+    voices: speechConfig?.tts.available ? speechConfig.tts.voices : {},
+    ttsAllowed: settings.speechConsent,
     isCacheable: isStaticPrompt,
     ttsOn: settings.tts,
     handsFree: settings.handsFree && session.stage === 'interview',
@@ -115,8 +118,7 @@ export default function App() {
           </button>
           <div className="hidden min-w-0 flex-1 md:block">{session.stage !== 'start' && <Stepper stage={session.stage} lang={lang} />}</div>
           <div className="ml-auto flex items-center gap-1">
-            {inConversation && <SpeechChip stt={voice.recognizerKind} tts={voice.ttsKind} />}
-            {inConversation && (
+            {inConversation && voice.voicesConfigured && settings.speechConsent && (
               <label className="btn-ghost hidden cursor-pointer items-center gap-2 rounded-full text-sm sm:inline-flex">
                 <input type="checkbox" className="size-4 accent-[var(--color-jade)]" checked={settings.tts} onChange={(e) => setSettings({ tts: e.target.checked })} data-testid="tts-toggle" />
                 {tr('voiceOn', lang)}
@@ -169,15 +171,19 @@ export default function App() {
           />
         )}
         {session.stage === 'language' && (
-          <LanguageScreen current={lang} onChoose={(l) => dispatch({ type: 'CHOOSE_LANGUAGE', lang: l })} onBack={() => dispatch({ type: 'BACK', now: Date.now() })} />
+          <LanguageScreen
+            current={lang}
+            voices={configLoaded ? (speechConfig?.tts.available ? speechConfig.tts.voices : {}) : null}
+            onChoose={(l) => dispatch({ type: 'CHOOSE_LANGUAGE', lang: l })}
+            onBack={() => dispatch({ type: 'BACK', now: Date.now() })}
+          />
         )}
         {session.stage === 'document' && session.formId && (
           <DocumentScreen
             session={session}
             lang={lang}
-            voiceConsent={settings.voiceConsent}
-            setVoiceConsent={(v) => setSettings({ voiceConsent: v })}
             settings={settings}
+            simulated={simulated}
             setSettings={setSettings}
             speechConfig={speechConfig}
             onChooseForm={(id) => dispatch({ type: 'CHOOSE_FORM', formId: id })}
@@ -188,10 +194,10 @@ export default function App() {
         {session.stage === 'interview' && (
           <>
             <Conversation
-              handsFree={<HandsFreeToggle lang={lang} on={settings.handsFree} disabled={!micAllowed} onChange={(v) => setSettings({ handsFree: v })} />}
+              handsFree={micAllowed ? <HandsFreeToggle lang={lang} on={settings.handsFree} disabled={false} onChange={(v) => setSettings({ handsFree: v })} /> : null}
               session={session}
               voice={voice}
-              micAllowed={micAllowed}
+              mode={voiceMode}
               onAnswer={answer}
               onReview={() => {
                 voice.interrupt()
@@ -205,7 +211,7 @@ export default function App() {
             />
           </>
         )}
-        {session.stage === 'review' && <Review session={session} dispatch={dispatch} voice={voice} micAllowed={micAllowed} onAnswer={answer} />}
+        {session.stage === 'review' && <Review session={session} dispatch={dispatch} voice={voice} mode={voiceMode} onAnswer={answer} />}
         {session.stage === 'confirmation' && <Confirmation session={session} dispatch={dispatch} onExported={setPdf} />}
         {session.stage === 'export' && (
           <Complete

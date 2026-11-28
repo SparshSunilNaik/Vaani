@@ -4,26 +4,30 @@ import type { Lang } from '../domain/types'
 import { progress, type Session } from '../domain/session'
 import { getForm } from '../domain/forms'
 import { Icon, MicButton, Notice, PaperForm } from '../ui/components'
-import { LANG_META, tr } from '../ui/strings'
+import { tr } from '../ui/strings'
 import type { useVoice } from '../ui/useVoice'
 import type { RecognizerErrorKind } from '../speech/recognizer'
 
 type Voice = ReturnType<typeof useVoice>
 
 export const ERROR_COPY: Record<RecognizerErrorKind, string> = {
-  permission_denied: 'Microphone access was blocked. Allow the microphone in your browser’s site settings, or type your answer below.',
-  no_microphone: 'No microphone was found. Connect one, or type your answer below.',
-  no_speech: 'I didn’t hear anything. Tap the microphone and speak after the tone, or type your answer.',
-  network: 'The browser’s speech service could not be reached (it needs an internet connection). You can type your answer below.',
-  language_unsupported: 'This browser cannot recognise speech in the selected language. Try Chrome, switch language, or type your answer.',
-  unsupported: 'This browser does not support speech recognition. Chrome or Edge on desktop or Android works best. You can type every answer below.',
-  failed: 'Speech recognition stopped unexpectedly. Please try again, or type your answer.',
-  service_unavailable: 'Smallest.ai speech recognition is unavailable right now. Your answers are safe. Try again, switch to browser speech below, or type your answer.',
-  quota_exceeded: 'The premium speech allowance for today has been used up. Switch to browser speech below, or type your answer.',
-  access_denied: 'Premium speech needs a valid access code. Enter it in the speech settings, switch to browser speech, or type your answer.',
+  permission_denied: 'Microphone access was blocked. Allow the microphone for this site in your browser settings, then try again, or type your answer.',
+  no_microphone: 'No microphone was found. Connect one and try again, or type your answer.',
+  no_speech: 'I didn’t hear anything. Tap the microphone and speak, or type your answer.',
+  network: 'Couldn’t reach the speech service. Check your internet connection and try again, or type your answer.',
+  timeout: 'The speech service took too long to respond. Your answers are safe. Try again, or type your answer.',
+  unsupported: 'This browser can’t record audio here. Use a recent Chrome, Edge or Safari over HTTPS, or type your answers.',
+  failed: 'Something went wrong while listening. Your answers are safe. Try again, or type your answer.',
+  service_unavailable: 'The speech service isn’t available right now. Your answers are safe. Try again in a moment, or type your answer.',
+  quota_exceeded: 'Today’s voice allowance for this demo has been used up. Your answers are safe. Please type your answers.',
+  access_denied: 'Voice needs a valid access code. Go back to the form step to enter it, or type your answer.',
 }
 
-export function VoiceStatus({ voice, lang, micAllowed }: { voice: Voice; lang: Lang; micAllowed: boolean }) {
+const RETRYABLE: RecognizerErrorKind[] = ['no_speech', 'network', 'timeout', 'failed', 'service_unavailable', 'permission_denied', 'no_microphone']
+
+export type VoiceMode = 'ready' | 'no-consent' | 'unavailable'
+
+export function VoiceStatus({ voice, mode }: { voice: Voice; mode: VoiceMode }) {
   return (
     <div className="space-y-2">
       {voice.simulated && (
@@ -31,27 +35,52 @@ export function VoiceStatus({ voice, lang, micAllowed }: { voice: Voice; lang: L
           <strong>Simulated speech input (automated test mode).</strong> Transcripts are injected by a test script, not captured from a microphone.
         </Notice>
       )}
-      {!micAllowed && (
-        <Notice tone="info">Voice input is off because you didn’t allow it on the previous step. Type your answers below, or go back to enable it.</Notice>
+      {mode === 'unavailable' && (
+        <div data-testid="voice-unavailable">
+          <Notice tone="info">Voice isn’t set up on this copy of Vaani. Type your answers below. Everything else, including the PDF, works the same.</Notice>
+        </div>
       )}
-      {micAllowed && !voice.recognitionSupported && <Notice tone="warn">{ERROR_COPY.unsupported}</Notice>}
+      {mode === 'no-consent' && (
+        <Notice tone="info">The microphone is off because voice wasn’t allowed on the form step. Go back to allow it, or type your answers below.</Notice>
+      )}
       {voice.error && (
-        <div data-testid="mic-error">
+        <div data-testid="mic-error" className="space-y-2">
           <Notice tone={voice.error === 'no_speech' ? 'info' : 'error'} role="alert">
             {ERROR_COPY[voice.error]}
           </Notice>
+          {RETRYABLE.includes(voice.error) && mode === 'ready' && (
+            <button className="btn btn-secondary min-h-11 text-sm" onClick={voice.startListening} data-testid="mic-retry">
+              {Icon.mic('size-4')} Try again
+            </button>
+          )}
         </div>
       )}
-      {voice.voicesLoaded && !voice.ttsAvailable && voice.synthSupported && (
-        <Notice tone="info">{tr('textOnly', lang, { lang: LANG_META[lang].english })}</Notice>
+      {voice.ttsFailed && (
+        <div data-testid="tts-error" className="flex flex-wrap items-center gap-2">
+          <Notice tone="info">Vaani’s voice couldn’t be played for this reply. It’s shown as text above.</Notice>
+          <button className="btn btn-secondary min-h-11 text-sm" onClick={voice.retrySpeak} data-testid="tts-retry">
+            {Icon.speaker('size-4')} Play again
+          </button>
+        </div>
       )}
-      {voice.ttsNotice && <Notice tone="info">{voice.ttsNotice}</Notice>}
     </div>
   )
 }
 
-export function TypedAnswer({ lang, onSubmit, label }: { lang: Lang; onSubmit: (t: string) => void; label?: string }) {
+/**
+ * Typed input: always available for accessibility and recovery, but tucked
+ * behind "Type instead" while voice is working so it doesn't dominate.
+ */
+export function TypedAnswer({ lang, onSubmit, label, prominent }: { lang: Lang; onSubmit: (t: string) => void; label?: string; prominent: boolean }) {
   const [text, setText] = useState('')
+  const [open, setOpen] = useState(false)
+  if (!prominent && !open) {
+    return (
+      <button className="btn-ghost mx-auto flex items-center gap-1.5 rounded-full text-sm" onClick={() => setOpen(true)} data-testid="type-instead">
+        ⌨ {tr('typeInstead', lang)}
+      </button>
+    )
+  }
   return (
     <form
       className="flex gap-2"
@@ -74,6 +103,7 @@ export function TypedAnswer({ lang, onSubmit, label }: { lang: Lang; onSubmit: (
         placeholder={label ?? tr('typeInstead', lang)}
         autoComplete="off"
         lang={lang}
+        autoFocus={open}
         data-testid="typed-input"
       />
       <button className="btn btn-secondary shrink-0 px-5" type="submit" data-testid="typed-send">
@@ -86,7 +116,7 @@ export function TypedAnswer({ lang, onSubmit, label }: { lang: Lang; onSubmit: (
 export function Conversation({
   session,
   voice,
-  micAllowed,
+  mode,
   onAnswer,
   onReview,
   onBack,
@@ -96,7 +126,7 @@ export function Conversation({
   handsFree?: React.ReactNode
   session: Session
   voice: Voice
-  micAllowed: boolean
+  mode: VoiceMode
   onAnswer: (text: string, source: 'typed') => void
   onReview: () => void
   onBack: () => void
@@ -147,9 +177,11 @@ export function Conversation({
               </span>
               <span className="text-sm font-semibold text-ink-2">Vaani</span>
             </span>
+            {voice.ttsAvailable && (
             <button className="btn-ghost inline-flex items-center gap-1.5 rounded-full text-sm" onClick={onRepeat} data-testid="repeat">
               {Icon.speaker('size-4')} {tr('repeat', lang)}
             </button>
+            )}
           </div>
           {lead && (
             <p lang={lang} className="mt-4 text-[15px] text-ink-3">
@@ -163,7 +195,16 @@ export function Conversation({
 
         {/* Microphone + live transcript */}
         <section aria-label="Your answer" className="mt-8 flex flex-col items-center">
-          <MicButton state={voice.state} lang={lang} onPress={onMic} disabled={!micAllowed || (!voice.recognitionSupported && !voice.simulated)} />
+          {mode === 'ready' && (
+            <>
+              <MicButton state={voice.state} lang={lang} onPress={onMic} disabled={!voice.recognitionSupported} />
+              {voice.state === 'processing' && (
+                <button className="btn-ghost mt-1 rounded-full text-sm" onClick={voice.cancelListening} data-testid="mic-cancel">
+                  {tr('cancel', lang)}
+                </button>
+              )}
+            </>
+          )}
           {handsFree}
           <p lang={lang} className="mt-2 min-h-7 max-w-xl text-center text-lg text-ink-2 italic" data-testid="partial">
             {voice.state === 'listening' || voice.state === 'processing' ? voice.partial : ''}
@@ -181,8 +222,8 @@ export function Conversation({
         </section>
 
         <div className="mt-8 space-y-3">
-          <VoiceStatus voice={voice} lang={lang} micAllowed={micAllowed} />
-          <TypedAnswer lang={lang} onSubmit={(t) => onAnswer(t, 'typed')} />
+          <VoiceStatus voice={voice} mode={mode} />
+          <TypedAnswer lang={lang} onSubmit={(t) => onAnswer(t, 'typed')} prominent={mode !== 'ready' || !!voice.error} />
         </div>
 
         <details className="group mt-8" open>

@@ -1,12 +1,12 @@
 # Speech evaluation summary
 
-Generated 2026-11-28T15:09:34.439Z by eval/evaluate.eval.ts from 4 recorded run(s).
+Generated 2026-11-28T15:32:16.464Z by eval/evaluate.eval.ts from 4 recorded run(s).
 
 | Run | Path | Field accuracy | Critical numbers | Corrections | Recognition failures | Median latency |
 |---|---|---|---|---|---|---|
 | parser-baseline | ground-truth text (no recognition) | 24/24 (100%) | 15/15 (100%) | 3/3 (100%) | 0/18 | n/a |
-| browser-webspeech (1.6 s end timer, superseded) | acoustic (macOS voice → speakers → Mac mic → Chrome) | 10/24 (42%) | 7/14 (50%) | 1/3 (33%) | 1/18 | 2895 ms |
-| browser-webspeech | acoustic (macOS voice → speakers → Mac mic → Chrome) | 12/24 (50%) | 8/14 (57%) | 1/3 (33%) | 1/18 | 3862 ms |
+| browser-webspeech (1.6 s end timer, superseded) | acoustic (macOS voice → speakers → Mac mic → Chrome) | 10/24 (42%) | 7/15 (47%) | 1/3 (33%) | 1/18 | 2895 ms |
+| browser-webspeech | acoustic (macOS voice → speakers → Mac mic → Chrome) | 12/24 (50%) | 8/15 (53%) | 1/3 (33%) | 1/18 | 3862 ms |
 | smallest-pulse | acoustic (macOS voice → speakers → Mac mic → Chrome) | 18/24 (75%) | 14/15 (93%) | 3/3 (100%) | 0/18 | 2028 ms |
 | smallest-pulse | clean file (macOS voice → 16 kHz WAV → /api/speech/stt) | 20/24 (83%) | 14/15 (93%) | 3/3 (100%) | 0/18 | 405 ms |
 

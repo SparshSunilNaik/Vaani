@@ -39,22 +39,25 @@ export function useSession() {
 }
 
 export interface Settings {
-  /** Consent to the browser's speech service (Chrome → Google). */
-  voiceConsent: boolean
-  /** Consent to send audio/text via Vaani's server to Smallest.ai. */
-  premiumConsent: boolean
-  /** Speak replies at all. */
+  /** Consent to send recorded answers and reply text to Smallest.ai via Vaani's server. */
+  speechConsent: boolean
+  /** Speak replies aloud (otherwise text only). */
   tts: boolean
+  /** Opt-in: start listening automatically after Vaani finishes speaking. */
   handsFree: boolean
-  sttProvider: 'browser' | 'pulse'
-  ttsProvider: 'browser' | 'lightning'
 }
 
-const DEFAULT_SETTINGS: Settings = { voiceConsent: false, premiumConsent: false, tts: true, handsFree: false, sttProvider: 'browser', ttsProvider: 'browser' }
+const DEFAULT_SETTINGS: Settings = { speechConsent: false, tts: true, handsFree: false }
 
 export function loadSettings(): Settings {
   try {
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') }
+    const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}')
+    // Migrate settings saved by earlier builds (premiumConsent → speechConsent; provider fields dropped).
+    return {
+      speechConsent: Boolean(raw.speechConsent ?? raw.premiumConsent ?? false),
+      tts: raw.tts !== false,
+      handsFree: Boolean(raw.handsFree),
+    }
   } catch {
     return DEFAULT_SETTINGS
   }

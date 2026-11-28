@@ -42,7 +42,11 @@ Estimated from published pay-as-you-go prices on 2026-11-28 (Pulse ≈ $0.003–
 | 2026-11-28T15:04:55Z | Pulse STT, acoustic comparison (18 turns, ≤12 s each) | ≤3.6 min | 0.01440 (upper bound) | done |
 | 2026-11-28T15:11:02Z | Lightning TTS in-app check (intro + first question, en and kn) | ~470 chars | 0.00920 (upper bound) | done |
 | 2026-11-28T15:12:22Z | Lightning TTS in-app check after chunking (kn intro + question) | 225 chars | 0.00439 | done |
+| ≈2026-11-28T15:31Z | Lightning TTS via Durable Object ledger integration check (session 3) | 27 chars | 0.00053 | done |
+| ≈2026-11-28T15:45Z | Pulse STT, acoustic smoke test of simplified app (2 turns, ≤12 s each) (session 3) | ≤0.4 min | 0.00160 (upper bound) | done |
 
 ## Total
 
-**Estimated total: $0.0461** of the $1.00 development budget (upper-bound estimates; ≈4.6% of budget). The local server's own lifetime cap was set to $0.90.
+**Estimated cumulative total: $0.0483** of the $1.00 development budget (about 4.8%). These are upper-bound estimates from published prices; the Smallest.ai console is the source of truth.
+
+Session 3 (v0.3.0-rc.1) added one Lightning call to verify the Durable Object ledger integration, plus a two-utterance acoustic smoke test. The lifetime-cap refusal tests made no upstream calls.

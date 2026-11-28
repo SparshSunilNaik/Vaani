@@ -1,25 +1,42 @@
 #!/usr/bin/env node
 /**
  * Capture documentation screenshots of every stage (desktop + mobile) and save
- * a generated PDF. Answers are TYPED (no simulated speech), so no test banner.
+ * a generated PDF. Answers are TYPED (no simulated speech), so no test banner,
+ * and no paid speech calls are made.
  *   node scripts/screenshots.mjs [baseUrl] [outDir]
  */
 import { chromium, devices } from '@playwright/test'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
-const BASE = process.argv[2] ?? 'http://localhost:5173'
+const BASE = process.argv[2] ?? 'http://localhost:8788'
 const OUT = process.argv[3] ?? 'docs/screenshots'
+// Answers are typed (no recordings). Vaani's spoken replies are intercepted and
+// served as a short local silent MP3, so taking screenshots costs nothing.
+const SILENT = join(tmpdir(), 'vaani-silent.mp3')
+execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'anullsrc=r=24000:cl=mono', '-t', '0.4', '-q:a', '9', SILENT])
+const TOKEN = (() => {
+  try {
+    return readFileSync('.dev.vars', 'utf8').match(/^VAANI_ACCESS_TOKEN=(.*)$/m)?.[1]?.trim() ?? ''
+  } catch {
+    return ''
+  }
+})()
 mkdirSync(OUT, { recursive: true })
 
 async function run(name, ctxOpts, lang, nameAnswer) {
   const browser = await chromium.launch()
   const ctx = await browser.newContext({ ...ctxOpts, acceptDownloads: true })
   const page = await ctx.newPage()
+  await page.route('**/api/speech/tts', (r) => r.fulfill({ status: 200, contentType: 'audio/mpeg', body: readFileSync(SILENT) }))
   const errors = []
   page.on('pageerror', (e) => errors.push(String(e)))
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   const shot = (s) => page.screenshot({ path: `${OUT}/${s}-${name}.png`, fullPage: s !== 'conversation' })
   const type = async (t) => {
+    if (await page.getByTestId('type-instead').isVisible().catch(() => false)) await page.getByTestId('type-instead').click()
     await page.getByTestId('typed-input').fill(t)
     await page.getByTestId('typed-send').click()
   }
@@ -33,7 +50,11 @@ async function run(name, ctxOpts, lang, nameAnswer) {
   await page.waitForTimeout(300)
   await shot('language')
   await page.getByTestId('lang-continue').click()
-  await page.getByTestId('voice-consent').check()
+  await page.getByTestId('voice-panel').waitFor()
+  if (await page.getByTestId('speech-consent').count()) {
+    await page.getByTestId('speech-consent').check()
+    if (await page.getByTestId('access-code').count()) await page.getByTestId('access-code').fill(TOKEN)
+  }
   await shot('document')
   await page.getByTestId('begin').click()
   const yes = lang === 'kn' ? 'ಹೌದು' : 'yes'

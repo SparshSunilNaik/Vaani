@@ -4,19 +4,24 @@ import { HttpError } from './http'
 export interface PaidStatus {
   enabled: boolean
   reason?: 'disabled' | 'missing_key' | 'missing_access_token' | 'missing_quota_store'
+  quota?: 'atomic' | 'kv'
 }
 
 /**
  * Paid speech is available only when ALL server-side protections exist:
- * explicit enable flag, API key, access token and a persistent quota store.
+ * explicit enable flag, API key, access token and an atomic quota ledger
+ * (Durable Object) — or the KV ledger with an explicit ALLOW_KV_QUOTA opt-in.
  * There is intentionally no "public, unmetered" mode.
  */
 export function paidStatus(env: Env): PaidStatus {
   if (env.PAID_SPEECH_ENABLED !== 'true') return { enabled: false, reason: 'disabled' }
   if (!env.SMALLEST_API_KEY) return { enabled: false, reason: 'missing_key' }
   if (!env.VAANI_ACCESS_TOKEN || env.VAANI_ACCESS_TOKEN.length < 8) return { enabled: false, reason: 'missing_access_token' }
-  if (!env.VAANI_QUOTA) return { enabled: false, reason: 'missing_quota_store' }
-  return { enabled: true }
+  // A strict spending cap needs the atomic Durable Object ledger. The KV ledger is
+  // eventually consistent and is accepted only with an explicit opt-in.
+  if (env.VAANI_QUOTA_DO) return { enabled: true, quota: 'atomic' }
+  if (env.VAANI_QUOTA && env.ALLOW_KV_QUOTA === 'true') return { enabled: true, quota: 'kv' }
+  return { enabled: false, reason: 'missing_quota_store' }
 }
 
 export function timingSafeEqual(a: string, b: string): boolean {

@@ -15,8 +15,37 @@ function kv(): KVLike & { map: Map<string, string> } {
   const map = new Map<string, string>()
   return { map, get: async (k) => map.get(k) ?? null, put: async (k, v) => void map.set(k, v) }
 }
-function env(over: Partial<Env> = {}): Env {
-  return { SMALLEST_API_KEY: KEY, VAANI_ACCESS_TOKEN: TOKEN, PAID_SPEECH_ENABLED: 'true', VAANI_QUOTA: kv(), ...over }
+/** In-memory stand-in for the QuotaLedger Durable Object's fetch protocol (workers/quota). */
+function ledger() {
+  const state = { day: new Map<string, number>(), lifetime: 0, reqs: new Map<string, number>(), calls: 0, down: false }
+  const stub = {
+    fetch: async (input: string | Request, init?: RequestInit) => {
+      state.calls++
+      if (state.down) throw new Error('DO unavailable')
+      const url = new URL(typeof input === 'string' ? input : input.url)
+      const b = JSON.parse(String(init?.body ?? '{}'))
+      if (url.pathname === '/reserve') {
+        const k = `${b.day}:${b.client}`
+        if ((state.reqs.get(k) ?? 0) >= b.perClient) return Response.json({ ok: false, scope: 'client_daily' }, { status: 429 })
+        if ((state.day.get(b.day) ?? 0) + b.microUsd > b.dailyCap) return Response.json({ ok: false, scope: 'daily' }, { status: 429 })
+        if (state.lifetime + b.microUsd > b.lifetimeCap) return Response.json({ ok: false, scope: 'lifetime' }, { status: 429 })
+        state.day.set(b.day, (state.day.get(b.day) ?? 0) + b.microUsd)
+        state.lifetime += b.microUsd
+        state.reqs.set(k, (state.reqs.get(k) ?? 0) + 1)
+        return Response.json({ ok: true })
+      }
+      if (url.pathname === '/refund') {
+        state.day.set(b.day, Math.max(0, (state.day.get(b.day) ?? 0) - b.microUsd))
+        state.lifetime = Math.max(0, state.lifetime - b.microUsd)
+        return Response.json({ ok: true })
+      }
+      return new Response('nf', { status: 404 })
+    },
+  }
+  return { state, ns: { idFromName: (n: string) => n, get: () => stub } }
+}
+function env(over: Partial<Env> = {}, l = ledger()): Env {
+  return { SMALLEST_API_KEY: KEY, VAANI_ACCESS_TOKEN: TOKEN, PAID_SPEECH_ENABLED: 'true', VAANI_QUOTA_DO: l.ns, ...over }
 }
 const wav = (sec: number) => encodeWav(new Float32Array(16000 * sec).fill(0.1))
 function sttReq(body: Uint8Array, lang = 'en', headers: Record<string, string> = {}) {
@@ -46,7 +75,9 @@ describe('GET /api/speech/config', () => {
     [{ PAID_SPEECH_ENABLED: undefined }, 'disabled'],
     [{ SMALLEST_API_KEY: undefined }, 'missing_key'],
     [{ VAANI_ACCESS_TOKEN: undefined }, 'missing_access_token'],
-    [{ VAANI_QUOTA: undefined }, 'missing_quota_store'],
+    [{ VAANI_QUOTA_DO: undefined }, 'missing_quota_store'],
+    // KV alone is not a strict cap: refused unless explicitly opted in.
+    [{ VAANI_QUOTA_DO: undefined, VAANI_QUOTA: kv() }, 'missing_quota_store'],
   ] as [Partial<Env>, string][])('reports paid speech unavailable when a protection is missing (%o)', async (over, reason) => {
     const { body } = await call(config, new Request('http://localhost/api/speech/config'), env(over))
     expect(body.stt).toMatchObject({ available: false, reason })
@@ -83,7 +114,8 @@ describe('POST /api/speech/stt', () => {
   it('transcribes English via the pre-recorded endpoint with fixed model and language', async () => {
     const f = vi.fn(async (_url: string, _init?: RequestInit) => Response.json({ status: 'success', transcription: 'my name is ananya rao' }))
     vi.stubGlobal('fetch', f)
-    const e = env()
+    const l = ledger()
+    const e = env({}, l)
     const { res, body } = await call(stt, sttReq(wav(2)), e)
     expect(res.status).toBe(200)
     expect(body).toMatchObject({ text: 'my name is ananya rao', language: 'en', mode: 'batch' })
@@ -91,8 +123,8 @@ describe('POST /api/speech/stt', () => {
     expect(url).toBe('https://api.smallest.ai/waves/v1/stt/?model=pulse&language=en')
     expect((init!.headers as Record<string, string>).Authorization).toBe(`Bearer ${KEY}`)
     expect(res.headers.get('cache-control')).toBe('no-store')
-    // spend was reserved persistently
-    expect(Number((e.VAANI_QUOTA as ReturnType<typeof kv>).map.get('spend:lifetime'))).toBeGreaterThan(0)
+    // spend was reserved in the atomic ledger before the upstream call
+    expect(l.state.lifetime).toBeGreaterThan(0)
   })
   it('routes Kannada to the India-region streaming endpoint and collects finals', async () => {
     const sent: unknown[] = []
@@ -119,12 +151,12 @@ describe('POST /api/speech/stt', () => {
   })
   it('maps upstream auth failure to a safe error and refunds the reservation', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: ['Invalid API key sk_leak'] }), { status: 401 })))
-    const e = env()
-    const { res, text } = await call(stt, sttReq(wav(2)), e)
+    const l = ledger()
+    const { res, text } = await call(stt, sttReq(wav(2)), env({}, l))
     expect(res.status).toBe(502)
     expect(JSON.parse(text)).toEqual({ error: 'upstream_auth' })
     expect(text).not.toContain('sk_')
-    expect(Number((e.VAANI_QUOTA as ReturnType<typeof kv>).map.get('spend:lifetime'))).toBe(0)
+    expect(l.state.lifetime).toBe(0)
   })
   it('retries a rate-limited upstream exactly once', async () => {
     const f = vi.fn(async () => new Response('slow down', { status: 429 }))
@@ -153,6 +185,24 @@ describe('POST /api/speech/stt', () => {
     const { body } = await call(stt, sttReq(wav(1)), e)
     expect(body).toEqual({ error: 'quota_exceeded', scope: 'lifetime' })
     expect(f).toHaveBeenCalledTimes(1)
+  })
+  it('fails closed when the quota ledger is unreachable (no upstream call)', async () => {
+    const f = vi.fn(async () => Response.json({ transcription: 'ok' }))
+    vi.stubGlobal('fetch', f)
+    const l = ledger()
+    l.state.down = true
+    const { res, body } = await call(stt, sttReq(wav(1)), env({}, l))
+    expect(res.status).toBe(503)
+    expect(body).toEqual({ error: 'paid_speech_disabled', reason: 'quota_unavailable' })
+    expect(f).not.toHaveBeenCalled()
+  })
+  it('KV ledger still works when explicitly opted in (private testing)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ transcription: 'ok' })))
+    const store = kv()
+    const e = env({ VAANI_QUOTA_DO: undefined, VAANI_QUOTA: store, ALLOW_KV_QUOTA: 'true', LIFETIME_BUDGET_USD: '0.0001' })
+    expect((await call(stt, sttReq(wav(1)), e)).res.status).toBe(200)
+    expect(Number(store.map.get('spend:lifetime'))).toBeGreaterThan(0)
+    expect((await call(stt, sttReq(wav(1)), e)).body).toEqual({ error: 'quota_exceeded', scope: 'lifetime' })
   })
   it('rate-limits a single client per day', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ transcription: 'ok' })))

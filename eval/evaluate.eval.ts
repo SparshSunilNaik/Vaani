@@ -61,7 +61,12 @@ function extracted(s: Session, id: string): string | null {
 }
 
 function score(item: Item, transcript: string | null) {
-  if (!transcript) return { fields: 0, total: Object.keys(item.expect).length, critical: { ok: 0, n: 0 }, correction: item.tags.includes('correction') ? false : null, detail: 'no transcript' }
+  // A missing transcript counts as a miss for every expected field, including critical ones
+  // (an earlier version dropped them from the critical denominator, which flattered failed runs).
+  if (!transcript) {
+    const n = Object.keys(item.expect).filter((k) => CRITICAL.includes(k)).length
+    return { fields: 0, total: Object.keys(item.expect).length, critical: { ok: 0, n }, correction: item.tags.includes('correction') ? false : null, detail: 'no transcript' }
+  }
   const before = sessionFor(item)
   const s = reduce(before, { type: 'UTTERANCE', text: transcript, source: 'speech', now: NOW })
   let ok = 0

@@ -2,45 +2,68 @@
 
 All results below were produced on 28 Nov 2026 on macOS (Apple Silicon), Node 26.13, Google Chrome (stable) and Playwright 1.65 Chromium.
 
+## 0. Release-candidate verification (v0.3.0-rc.1)
+
+| Check | Command | Result |
+|---|---|---|
+| Type-check (app, Functions, quota Worker) and production build | `npm run build` | ✅ passes |
+| Unit and Functions tests | `npm test` | ✅ **133 passed** (7 files) |
+| Browser tests, production bundle, desktop and mobile | `npm run test:e2e` | ✅ **32 passed** (16 tests × 2 viewports), run 3 times in a row without flakes |
+| Atomic quota under concurrency (real local Workers runtime) | `npm run test:quota` | ✅ 5/5 checks |
+| Cloudflare-compatible runtime | `npm run dev:quota` + `npm run dev:full` (Wrangler Pages dev, Pages ↔ Durable Object binding `[connected]`) | ✅ config available; one real Lightning call through the ledger; lifetime-cap refusals in 1–5 ms with no upstream call |
+| Live Pulse smoke test (real Chrome, physical microphone) | `CASES=en-family,kn-correction node scripts/real-speech-check.mjs --yes-spend` | ✅ both transcribed correctly, ~2 s each |
+| Fresh clone → install → test → build | see the final section | ✅ |
+| Human acceptance | `docs/ACCEPTANCE.md` | ⏳ **PENDING** (owner) |
+
 ## 1. Unit tests: `npm test` (Vitest)
 
 | File | What it covers |
 |---|---|
-| `src/nlu/nlu.test.ts` | The number grammar in English, Hindi (Devanagari and romanised) and Kannada: lakh, crore, *dedh*, *saade*, ಒಂದೂವರೆ, fused Kannada compounds, Indic digits, ₹/Rs. Also spoken digit strings, spoken years, and dates in three languages (including missing-year and invalid dates). Per-field extraction: names, code-mixed occupation and income (both example sentences from the brief), small, monthly and conflicting amounts, phone length, spoken email, districts across scripts, course and year (semester, "final year"), consent and negation. Regression: a cut-off "ನನ್ನ ಹೆಸರು" is not stored as a name. |
-| `src/domain/session.test.ts` | Form initialisation, explicit transitions, invalid events ignored, multi-field answers, provisional → confirmed, **spoken correction changes only the named field**, a correction offered instead of "yes", **confirmed values never silently overwritten**, ambiguity clarification, re-ask and suggesting typing, repeat, skip rules, validation errors (age), Hindi and Kannada code-mixed flows, system-provenance declaration date, full interview → review readiness, critical-field confirmation gate, final-consent gate, voice correction on the review screen. |
-| `src/domain/hostel.test.ts` | The second form completes on the same engine: different fields, a multi-field answer (district + distance), a choice field, and a Hindi choice. |
-| `src/speech/recognizer.test.ts` | Web Speech adapter with a fake `SpeechRecognition`: unsupported browser, continuous listening across a natural pause and end-of-turn after silence, interim text kept when the user taps stop, error-code mapping. |
-| `src/pdf/pdf.test.ts` | The PDF is valid (`%PDF-`), has one page, and is **text-extracted with PDF.js like an ordinary viewer**. It contains every value including `₹90,000`, the declaration line, the signature disclaimer and the sample banner. Missing required fields print "Not provided (required)". The blank template is recognised by its identifier, and random bytes are rejected. |
+| `src/nlu/nlu.test.ts` | The number grammar in English, Hindi (Devanagari and romanised) and Kannada: lakh, crore, *dedh*, *saade*, ಒಂದೂವರೆ, fused Kannada compounds, Indic digits, ₹/Rs. Also spoken digit strings and years, and dates in three languages. Per-field extraction, including both code-mixed sentences from the brief. Ambiguity: small, monthly and conflicting amounts, phone length. Spoken email; districts across scripts; course and year; consent and negation. Regressions from real transcripts: cut-off names, sentence punctuation, a mid-sentence "?", "farm". |
+| `src/domain/session.test.ts` | Form initialisation, explicit transitions, invalid events ignored, multi-field answers, provisional → confirmed, **a spoken correction changes only the named field**, **confirmed values are never silently overwritten**, clarification, repeat, skip rules, validation, Hindi and Kannada flows, the system-provenance declaration date, review readiness, the critical-field gate, the final-consent gate, corrections on the review screen. |
+| `src/domain/hostel.test.ts` | The second form on the same engine: a multi-field answer, a choice field, Hindi input. |
+| `src/speech/audio.test.ts` | WAV encoding, resampling, normalisation. End-pointer: a natural pause, a noisy room, noise spikes, reverb, no speech, the 30 s cap. |
+| `src/speech/providers.test.ts` | **Smallest.ai is the only recogniser** (simulation only on request), and **no browser speech APIs remain in `src/`**. Pulse (server mocked): transcript, processing, every server error mapped (no fallback to another service), timeout, empty transcript, cancellation. Response validation. Lightning: failure reported so the reply stays as text with retry; availability per language; only static prompts cached; cancel stops overlapping playback; chunking. Secret isolation: the source and built bundle contain no key, provider host or `VITE_` secret; local secret files are git-ignored. |
+| `functions/api/speech/speech.test.ts` | Pages Functions with `fetch` and the ledger mocked:<br>• Config hides secrets and reports each missing protection; **KV alone is refused unless explicitly opted in**.<br>• Access token, origin and enable flag are checked.<br>• Input is validated **before any paid call**.<br>• Routing: en → pre-recorded; kn → India-region WebSocket.<br>• Upstream auth failure → sanitised error and refund.<br>• 429 is retried once; a timeout is not retried; malformed upstream responses are rejected.<br>• Lifetime cap, per-client limit, and **fail closed when the ledger is unreachable**.<br>• KV opt-in path.<br>• TTS: fixed model and voice, bounds, empty audio. |
+| `src/pdf/pdf.test.ts` | A valid one-page PDF, text-extracted with PDF.js, with every value, ₹, the declaration, the signature disclaimer and the sample banner. Missing fields are marked. Template identification. |
 
-| `src/speech/audio.test.ts` | WAV header, resampling, peak normalisation with a gain cap. End-pointer: natural pause, noisy room above the default threshold, isolated noise spikes, reverb just under the threshold, no speech, 30 s cap. |
-| `src/speech/providers.test.ts` | Provider selection. Pulse recogniser with the server mocked: transcript, processing state, every server error mapped without falling back to another service, empty transcript, cancellation. Transcript response validation. Lightning: failure reported (so the caller falls back), per-language availability, caching only static prompts, cancel (no overlapping playback), sentence chunking. Secret isolation: frontend source and built bundle contain no key, provider host or `VITE_` secret; `.dev.vars`/`.env` git-ignored. |
-| `functions/api/speech/speech.test.ts` | Pages Functions with `fetch` mocked: config hides secrets and reports each missing protection; access token, cross-origin, enable flag; language, media type, WAV format, duration and size validated **before any paid call**; en → pre-recorded endpoint with Bearer auth; kn → India-region streaming WebSocket (PCM frames + `close_stream`); upstream 401 → safe error + refund, no key echoed; 429 retried exactly once; timeout not retried; malformed upstream JSON; persistent lifetime budget and per-client daily limit in KV; TTS fixed model/voice regardless of client fields, text bounds, empty audio. |
-
-Result: **133 tests passed** across 8 files (`npm test`).
-
-Offline evaluation: `npm run eval` scores recorded transcripts with the real dialogue engine. See `docs/SPEECH-EVALUATION.md`.
+Offline evaluation: `npm run eval` (see `SPEECH-EVALUATION.md`).
 
 ## 2. Browser tests: `npm run test:e2e` (Playwright)
 
-These run against the **production bundle** (`npm run build && vite preview`, port 4317) on two projects: `desktop-chromium` (1440×900) and `mobile-chromium` (Pixel 7). Each test **fails on any console error or uncaught page error**.
+These run against the **production bundle** (`vite preview`, port 4317) on `desktop-chromium` (1440×900) and `mobile-chromium` (Pixel 7). Any console error or page error fails the test.
 
-Speech input in these tests uses the **simulated recognizer** (`?simulate=1`). The test injects transcripts through `window.__vaaniSim.say()`, and the UI shows a banner reading "Simulated speech input (automated test mode)". Everything after recognition is production code: the interpreter, state machine, review, gates and PDF. **These tests do not prove the microphone works.** Section 3 covers that.
+Two speech set-ups are used:
+
+- `journey.spec.ts` uses the **simulated recogniser** (`?simulate=1`, labelled on screen) to inject transcripts. Everything after recognition is production code.
+- `premium.spec.ts` mocks **Vaani's own `/api/speech/*`** at the network layer and uses **Chromium's fake microphone**. The real capture → WAV → upload path runs, with no credentials and no credits.
+
+**Neither proves the physical microphone or the real provider.** Section 3 and the live smoke test do that.
 
 | Test | Checks |
 |---|---|
-| Full scholarship journey | All questions answered, the multi-field occupation + income answer, Yes button, spoken correction ₹80,000 → ₹90,000 with occupation untouched, 9-digit phone clarification, skip email, declaration, review, final consent gate, **downloaded file is a real PDF** |
-| Review gate | A typed edit of a critical field makes it provisional, which blocks Continue until it is confirmed individually |
-| Kannada code-mixed | "ನಮ್ಮ ತಂದೆ farmer, yearly income eighty thousand" → ₹80,000, ರೈತ, Kannada read-back |
-| Persistence | Reload keeps the confirmed fields and the current question |
-| Permission denied | Error guidance shown; typing still works |
-| Unsupported browser | Speech API removed → message shown, mic disabled, typed answers work |
-| Upload | Random PDF rejected honestly; the downloaded blank template is recognised |
+| Full scholarship journey | All questions; the multi-field answer; the Yes button; the spoken correction ₹80,000 → ₹90,000 with occupation untouched; 9-digit phone clarification; skip; declaration; review; final consent; a real PDF downloaded |
+| Review gate | A typed edit of a critical field blocks Continue until it is confirmed individually |
+| Kannada code-mixed | "ನಮ್ಮ ತಂದೆ farmer, yearly income eighty thousand" → ₹80,000, ರೈತ |
+| Persistence | Reload keeps confirmed fields and the current question |
+| Permission denied | Guidance shown; typing becomes prominent and works |
+| **Credential-free** | No speech server → "Voice not set up" on the Language and Form steps; **no mic button**; the whole form, including a correction, completed by typing; **PDF downloaded** |
+| Upload | A random PDF is rejected honestly; the blank template is recognised |
+| Confirmation gate | Jumping to review early → "Still missing"; Continue disabled; no Generate button |
+| Clear session | Removes every `vaani.*` key, including the access code; Resume disappears after reload |
+| **Hostel form** | Completed by typing; the hostel PDF downloads |
+| No provider choices; consent | No selectors shown; without consent the mic is hidden and **nothing is sent** to STT or TTS |
+| Voice path | 16 kHz WAV (`RIFF`, `audio/wav`) uploaded with the access code; the form fills; replies requested as `{text, lang}` only; typing tucked behind "Type instead" |
+| STT failure and retry | Timeout → explanation, typing prominent → **Try again** → succeeds |
+| Quota / access code | Quota exhausted and a bad code are both explained (not retryable); the confirmed answers survive |
+| TTS failure and retry | Reply shown as text with **Play again** → plays |
+| No self-capture | Tapping the mic while Vaani speaks stops playback; late audio cannot take over; the answer is recorded |
 
-| Premium speech (`e2e/premium.spec.ts`) | `/api/speech/*` mocked at the network layer and Chromium's fake microphone. Pulse and Lightning selected → mic **disabled until the separate Smallest.ai consent** → real capture → WAV upload with `audio/wav`, `RIFF` header and access code → transcript fills the form; provider chip shown; TTS requests carry only `{text, lang}`. Failure: quota error shown, confirmed answers intact, **still on Pulse (no silent switch)**, Lightning failure falls back to the device voice with a notice. Static hosting: premium options disabled, browser speech default. |
+## 3. Speech evaluation and real-microphone history
 
-Result: **20 / 20 passed** (10 tests × 2 viewports).
+The sections below record **earlier versions** (v0.1–v0.2), when browser speech existed. They are kept as evidence for the provider decision.
 
-## 3. Real microphone verification
+### 3a. Real microphone verification (v0.1, browser speech)
 
 `scripts/real-speech-check.mjs` (macOS) launches **Google Chrome**, opens Vaani, answers earlier questions by typing, then presses the **mic button** and plays the utterance **out loud through the speakers** with a macOS voice (Rishi en-IN, Lekha hi-IN, Soumya kn-IN). Chrome hears it through the **physical microphone** and transcribes it with its **real SpeechRecognition** service (Google, over the network). No transcript is injected.
 
@@ -87,7 +110,7 @@ Follow-up runs in the same session:
 5. Say "Actually, change our annual income to ninety thousand" and check the read-back mentions the old value.
 6. Block the microphone in site settings, tap the mic, and check the permission message appears.
 
-## 3b. Smallest.ai live testing (paid, opt-in)
+### 3b. Smallest.ai live testing (v0.2, paid, opt-in)
 
 These ran against `npm run dev:full` (Wrangler Pages dev with local KV), using the owner's key in `.dev.vars`.
 
@@ -122,9 +145,9 @@ These ran against `npm run dev:full` (Wrangler Pages dev with local KV), using t
 
 ## 4. Other checks
 
-- `npm run build` passes: type-check (`tsc -b`) plus the Vite production bundle.
+- `npm run build` passes: it type-checks the app, the Functions (`tsc -b`) and the quota Worker (`wrangler types`), then builds the Vite production bundle.
 - Production bundle served locally with `vite preview` and tested by the whole e2e suite.
-- Layout checked by screenshots at 1440×900 and Pixel 7 (412×915). See `docs/screenshots/`.
+- Layout checked by screenshots at 1440×900 and Pixel 7 (412×915) for every stage, with voice and without credentials. See `docs/screenshots/`.
 - Accessibility (manual review):
   - visible focus ring (3 px jade)
   - all controls are native buttons, inputs and labels
@@ -136,10 +159,9 @@ These ran against `npm run dev:full` (Wrangler Pages dev with local KV), using t
 
 ## 5. Known issues / not tested
 
-- Safari, Firefox and Edge recognition were **not tested**.
-- Android Chrome was tested only by viewport emulation, not on a device.
-- Recognition accuracy for real human speakers (accents, noise) has not been measured, for either provider. All acoustic tests use synthesised voices.
-- Smallest.ai voices were chosen from catalog tags; nobody has listened to them yet.
-- Workers KV quota accounting is eventually consistent (see CLOUDFLARE-DEPLOYMENT.md). It is not yet a Durable Object.
-- Kannada spoken replies need an installed Kannada voice. Chrome on macOS lists macOS voices such as Soumya, but Chrome on Windows or Linux has none.
+- **Human acceptance testing is pending** (`docs/ACCEPTANCE.md`). No real person's speech has been measured yet. All acoustic tests used synthesised voices.
+- Audio capture is verified in Chrome (real and headless) only. Safari, Firefox, Edge and real Android or iOS devices are **not tested**. Mobile was tested by viewport emulation.
+- Kannada transcription depends on Smallest.ai's India-region streaming endpoint.
+- The Durable Object ledger is verified locally (workerd), **not yet in a Cloudflare deployment**.
+- The per-client limit uses a hashed IP, which is a weak per-person signal. The global caps are the real spending bound.
 - The interpreter's vocabulary is bounded (see README → Known limitations).
