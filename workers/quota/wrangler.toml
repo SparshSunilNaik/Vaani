@@ -6,6 +6,8 @@ name = "vaani-quota"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
 workers_dev = false
+# No per-version preview URLs either: the ledger is reachable only through the Pages binding.
+preview_urls = false
 
 [[durable_objects.bindings]]
 name = "LEDGER"

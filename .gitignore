@@ -11,3 +11,6 @@ coverage
 *.log
 .DS_Store
 tsconfig.tsbuildinfo
+
+# Locally generated production voice access code (never commit)
+.local-secrets/

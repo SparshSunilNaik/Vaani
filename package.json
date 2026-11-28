@@ -11,7 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "dev:full": "npm run build && wrangler pages dev dist --do VAANI_QUOTA_DO=QuotaLedger@vaani-quota --compatibility-date=2026-11-01 --port 8788",
+    "dev:full": "npm run build && wrangler pages dev --port 8788",
     "test:live": "node scripts/smallest-live-check.mjs",
     "eval": "vitest run --config vitest.eval.config.ts",
     "dev:quota": "wrangler dev -c workers/quota/wrangler.toml --port 8789",

@@ -1,0 +1,37 @@
+# Cloudflare Pages configuration for Vaani (source of truth for runtime vars and bindings).
+# https://developers.cloudflare.com/pages/functions/wrangler-configuration/
+#
+# SECRETS ARE NEVER STORED HERE. SMALLEST_API_KEY and VAANI_ACCESS_TOKEN are encrypted
+# Pages secrets (production only), set with `wrangler pages secret put` (reads stdin).
+#
+# Top-level settings = PRODUCTION. [env.preview] = preview deployments (voice always off).
+name = "vaani"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Voice (paid Smallest.ai speech). Must be exactly "true" to enable; also requires both
+# secrets and the quota ledger binding below. EMERGENCY DISABLE: set to "false" and push.
+PAID_SPEECH_ENABLED = "false"
+# Estimated spend caps, enforced atomically by the vaani-quota Durable Object.
+DAILY_BUDGET_USD = "0.25"
+LIFETIME_BUDGET_USD = "0.90"
+PER_CLIENT_DAILY_REQUESTS = "80"
+
+# Atomic spend ledger: Durable Object hosted by the separate `vaani-quota` Worker (workers/quota).
+[[durable_objects.bindings]]
+name = "VAANI_QUOTA_DO"
+class_name = "QuotaLedger"
+script_name = "vaani-quota"
+
+# Preview deployments: voice is never enabled. (Non-inheritable keys must all be restated here.)
+[env.preview.vars]
+PAID_SPEECH_ENABLED = "false"
+DAILY_BUDGET_USD = "0"
+LIFETIME_BUDGET_USD = "0"
+PER_CLIENT_DAILY_REQUESTS = "0"
+
+[[env.preview.durable_objects.bindings]]
+name = "VAANI_QUOTA_DO"
+class_name = "QuotaLedger"
+script_name = "vaani-quota"
