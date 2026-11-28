@@ -118,12 +118,9 @@ export class LightningTTS implements SpeechSynthesisProvider {
     if (!el || this.unlocked) return
     this.silentUrl ??= URL.createObjectURL(new Blob([SILENT_WAV as BlobPart], { type: 'audio/wav' }))
     el.src = this.silentUrl
-    el.play().then(
-      () => {
-        this.unlocked = true
-      },
-      () => {},
-    )
+    // Calling play() inside the gesture is what unlocks the element in Safari; the result doesn't matter.
+    el.play().catch(() => {})
+    this.unlocked = true
   }
   private unlocked = false
 
@@ -181,7 +178,8 @@ export class LightningTTS implements SpeechSynthesisProvider {
   cancel() {
     this.ctrl?.abort()
     this.ctrl = null
-    this.el?.pause()
+    // Don't interrupt the silent unlock clip (it ends by itself in 50 ms); stop real replies only.
+    if (this.el && this.el.src !== this.silentUrl) this.el.pause()
     this.settle('cancelled')
   }
 }
