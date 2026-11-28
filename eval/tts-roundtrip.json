@@ -1,0 +1,72 @@
+{
+ "voices": "see /api/speech/config",
+ "audioDir": "/var/folders/_q/jl9q0h0d3g9_lmdcm6wmfyt00000gn/T/vaani-live-1795877401179",
+ "cases": [
+  {
+   "lang": "en",
+   "text": "What is your parent's occupation, and what is your annual family income?",
+   "ok": true,
+   "latencyMs": 1059,
+   "bytes": 60288,
+   "contentType": "audio/mpeg",
+   "audioMs": 3691,
+   "roundTrip": "What is your parents' occupation and what is your annual family income?",
+   "keywords": "2/2"
+  },
+  {
+   "lang": "en",
+   "text": "I've noted Annual family income: ₹80,000. Is that correct?",
+   "ok": true,
+   "latencyMs": 1042,
+   "bytes": 69504,
+   "contentType": "audio/mpeg",
+   "audioMs": 4251,
+   "roundTrip": "I've noted annual family income 80,000 rupees, is that correct?",
+   "keywords": "2/2"
+  },
+  {
+   "lang": "hi",
+   "text": "आपके माता-पिता क्या काम करते हैं, और आपके परिवार की सालाना आय कितनी है?",
+   "ok": true,
+   "latencyMs": 964,
+   "bytes": 72576,
+   "contentType": "audio/mpeg",
+   "audioMs": 4451,
+   "roundTrip": "आपके माता-पिता क्या काम करते हैं और आपके परिवार की सालाना आय कितनी है?",
+   "keywords": "2/2"
+  },
+  {
+   "lang": "hi",
+   "text": "मैंने लिखा है: वार्षिक पारिवारिक आय: ₹80,000। क्या यह सही है?",
+   "ok": true,
+   "latencyMs": 965,
+   "bytes": 69888,
+   "contentType": "audio/mpeg",
+   "audioMs": 4296,
+   "roundTrip": "मैंने लिखा है वार्षिक पारिवारिक आय 80,000 rupees क्या यह सही है?",
+   "keywords": "2/2"
+  },
+  {
+   "lang": "kn",
+   "text": "ನಿಮ್ಮ ಪೋಷಕರ ಉದ್ಯೋಗ ಏನು, ಮತ್ತು ನಿಮ್ಮ ಕುಟುಂಬದ ವಾರ್ಷಿಕ ಆದಾಯ ಎಷ್ಟು?",
+   "ok": true,
+   "latencyMs": 1225,
+   "bytes": 87936,
+   "contentType": "audio/mpeg",
+   "audioMs": 5411,
+   "roundTrip": "ನಿಮ್ಮ ಪೋಷಕರ ಉದ್ಯೋಗ ಏನು? ಮತ್ತು ನಿಮ್ಮ ಕುಟುಂಬದ ವಾರ್ಷಿಕ ಆದಾಯ ಎಷ್ಟು?",
+   "keywords": "2/2"
+  },
+  {
+   "lang": "kn",
+   "text": "ನಾನು ಹೀಗೆ ಬರೆದುಕೊಂಡಿದ್ದೇನೆ: ವಾರ್ಷಿಕ ಕುಟುಂಬ ಆದಾಯ: ₹80,000. ಇದು ಸರಿಯೇ?",
+   "ok": true,
+   "latencyMs": 1550,
+   "bytes": 112896,
+   "contentType": "audio/mpeg",
+   "audioMs": 6976,
+   "roundTrip": "ನಾನು ಹೀಗೆ ಬರೆದುಕೊಂಡಿದ್ದೇನೆ. ವಾರ್ಷಿಕ, ಕುಟುಂಬ ಆದಾಯ ಎಂಬತ್ತು ಸಾವಿರ ರೂಪಾಯಿ. ಇದು ಸರಿಯೇ?",
+   "keywords": "2/2"
+  }
+ ]
+}

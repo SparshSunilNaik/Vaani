@@ -1,0 +1,114 @@
+{
+ "provider": "browser-webspeech (1.6 s end timer, superseded)",
+ "path": "acoustic (macOS voice → speakers → Mac mic → Chrome)",
+ "items": [
+  {
+   "id": "en-name-pause",
+   "transcript": "my name is",
+   "latencyMs": 2864,
+   "error": null
+  },
+  {
+   "id": "en-dob",
+   "transcript": "I was going on the 14th of August 2006",
+   "latencyMs": 2909,
+   "error": null
+  },
+  {
+   "id": "en-family",
+   "transcript": "my father is a Farm and",
+   "latencyMs": 5,
+   "error": null
+  },
+  {
+   "id": "en-correction",
+   "transcript": "actually change how will annual income to 90000",
+   "latencyMs": 2967,
+   "error": null
+  },
+  {
+   "id": "en-phone",
+   "transcript": "my mobile number is 9845 0 1 2 3 4 5",
+   "latencyMs": 3084,
+   "error": null
+  },
+  {
+   "id": "en-lakh",
+   "transcript": "my mother is a teacher and the family income is 100000 20000",
+   "latencyMs": 2897,
+   "error": null
+  },
+  {
+   "id": "hi-family",
+   "transcript": "मेरे पापा की शान है और हमारी सालाना आय 80000 रुपए है",
+   "latencyMs": 2987,
+   "error": null
+  },
+  {
+   "id": "hi-dob",
+   "transcript": "मेरी जन्म तिथि 14",
+   "latencyMs": 492,
+   "error": null
+  },
+  {
+   "id": "hi-correction",
+   "transcript": "मेरी",
+   "latencyMs": 996,
+   "error": null
+  },
+  {
+   "id": "hi-phone",
+   "transcript": "मेरा मोबाइल नंबर है",
+   "latencyMs": 7,
+   "error": null
+  },
+  {
+   "id": "hi-mixed",
+   "transcript": null,
+   "latencyMs": null,
+   "error": "no result"
+  },
+  {
+   "id": "hi-name-pause",
+   "transcript": "मेरा नाम अनन्या रावत है",
+   "latencyMs": 3577,
+   "error": null
+  },
+  {
+   "id": "kn-family",
+   "transcript": "ನಮ್ಮ ತಂದೆ ರೈತರು ವಾರ್ಷಿಕ ಆದಾಯ 80000",
+   "latencyMs": 2836,
+   "error": null
+  },
+  {
+   "id": "kn-correction",
+   "transcript": "ಬದಲಾಯಿಸಿ",
+   "latencyMs": 2754,
+   "error": null
+  },
+  {
+   "id": "kn-name-pause",
+   "transcript": "ನನ್ನ ಹೆಸರು",
+   "latencyMs": 2788,
+   "error": null
+  },
+  {
+   "id": "kn-dob",
+   "transcript": "ನನ್ನ ಜನ್ಮ ದಿನಾಂಕ 14 ಆಗಸ್ಟ್ 26",
+   "latencyMs": 3018,
+   "error": null
+  },
+  {
+   "id": "kn-phone",
+   "transcript": "ನನ್ನ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಒಂಬತ್ತು 8 4 5 0 1 2 3 4 5",
+   "latencyMs": 2942,
+   "error": null
+  },
+  {
+   "id": "kn-mixed",
+   "transcript": "ನಮ್ಮ ತಂದೆ ಚಾನೆಲ್ 80000",
+   "latencyMs": 2895,
+   "error": null
+  }
+ ]
+}

@@ -39,12 +39,18 @@ export function useSession() {
 }
 
 export interface Settings {
+  /** Consent to the browser's speech service (Chrome → Google). */
   voiceConsent: boolean
+  /** Consent to send audio/text via Vaani's server to Smallest.ai. */
+  premiumConsent: boolean
+  /** Speak replies at all. */
   tts: boolean
   handsFree: boolean
+  sttProvider: 'browser' | 'pulse'
+  ttsProvider: 'browser' | 'lightning'
 }
 
-const DEFAULT_SETTINGS: Settings = { voiceConsent: false, tts: true, handsFree: false }
+const DEFAULT_SETTINGS: Settings = { voiceConsent: false, premiumConsent: false, tts: true, handsFree: false, sttProvider: 'browser', ttsProvider: 'browser' }
 
 export function loadSettings(): Settings {
   try {
@@ -66,6 +72,7 @@ export function clearAllLocalData() {
   try {
     localStorage.removeItem(STORAGE_KEY)
     localStorage.removeItem(SETTINGS_KEY)
+    localStorage.removeItem('vaani.speechAccess.v1')
   } catch {
     /* ignore */
   }

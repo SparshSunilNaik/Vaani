@@ -1,0 +1,25 @@
+{
+  "_note": "Fictional test utterances. 'voice' is a macOS `say` voice. [[slnc N]] inserts N ms of silence (natural pause). 'question' is the interview question the utterance answers; 'after' sets prior state; 'expect' lists canonical field values Vaani should extract.",
+  "items": [
+    { "id": "en-name-pause", "lang": "en", "voice": "Rishi", "text": "My name is [[slnc 1100]] Ananya Rao.", "question": "q-name", "expect": { "fullName": "Ananya Rao" }, "tags": ["name", "pause"] },
+    { "id": "en-dob", "lang": "en", "voice": "Rishi", "text": "I was born on the fourteenth of August, two thousand six.", "question": "q-dob", "expect": { "dateOfBirth": "2006-08-14" }, "tags": ["date"] },
+    { "id": "en-family", "lang": "en", "voice": "Rishi", "text": "My father is a farmer, and our annual family income is eighty thousand rupees.", "question": "q-family", "expect": { "guardianOccupation": "Farmer (Father)", "annualIncome": "80000" }, "tags": ["multi", "currency"] },
+    { "id": "en-correction", "lang": "en", "voice": "Rishi", "text": "Actually, change our annual income to ninety thousand.", "question": "q-district", "after": "family-confirmed", "expect": { "annualIncome": "90000" }, "tags": ["correction", "currency"] },
+    { "id": "en-phone", "lang": "en", "voice": "Rishi", "text": "My mobile number is nine eight four five zero, one two three four five.", "question": "q-mobile", "expect": { "mobile": "9845012345" }, "tags": ["phone"] },
+    { "id": "en-lakh", "lang": "en", "voice": "Rishi", "text": "My mother is a teacher and the family income is one lakh twenty thousand.", "question": "q-family", "expect": { "guardianOccupation": "Teacher (Mother)", "annualIncome": "120000" }, "tags": ["multi", "currency"] },
+
+    { "id": "hi-family", "lang": "hi", "voice": "Lekha", "text": "मेरे पापा किसान हैं, और हमारी सालाना आय अस्सी हज़ार रुपये है।", "question": "q-family", "expect": { "guardianOccupation": "Farmer (Father)", "annualIncome": "80000" }, "tags": ["multi", "currency"] },
+    { "id": "hi-dob", "lang": "hi", "voice": "Lekha", "text": "मेरी जन्म तिथि चौदह अगस्त दो हज़ार छह है।", "question": "q-dob", "expect": { "dateOfBirth": "2006-08-14" }, "tags": ["date"] },
+    { "id": "hi-correction", "lang": "hi", "voice": "Lekha", "text": "मेरी आय नब्बे हज़ार कर दो।", "question": "q-district", "after": "family-confirmed", "expect": { "annualIncome": "90000" }, "tags": ["correction", "currency"] },
+    { "id": "hi-phone", "lang": "hi", "voice": "Lekha", "text": "मेरा मोबाइल नंबर है नौ आठ चार पांच शून्य, एक दो तीन चार पांच।", "question": "q-mobile", "expect": { "mobile": "9845012345" }, "tags": ["phone"] },
+    { "id": "hi-mixed", "lang": "hi", "voice": "Rishi", "text": "Mere papa farmer hain, annual income assi hazaar.", "question": "q-family", "expect": { "guardianOccupation": "Farmer (Father)", "annualIncome": "80000" }, "tags": ["mixed", "currency"] },
+    { "id": "hi-name-pause", "lang": "hi", "voice": "Lekha", "text": "मेरा नाम [[slnc 1100]] अनन्या राव है।", "question": "q-name", "expect": { "fullName": "अनन्या राव" }, "tags": ["name", "pause"] },
+
+    { "id": "kn-family", "lang": "kn", "voice": "Soumya", "text": "ನಮ್ಮ ತಂದೆ ರೈತರು, ವಾರ್ಷಿಕ ಆದಾಯ ಎಂಬತ್ತು ಸಾವಿರ ರೂಪಾಯಿ.", "question": "q-family", "expect": { "guardianOccupation": "Farmer (Father)", "annualIncome": "80000" }, "tags": ["multi", "currency"] },
+    { "id": "kn-correction", "lang": "kn", "voice": "Soumya", "text": "ಆದಾಯವನ್ನು ತೊಂಬತ್ತು ಸಾವಿರಕ್ಕೆ ಬದಲಾಯಿಸಿ.", "question": "q-district", "after": "family-confirmed", "expect": { "annualIncome": "90000" }, "tags": ["correction", "currency"] },
+    { "id": "kn-name-pause", "lang": "kn", "voice": "Soumya", "text": "ನನ್ನ ಹೆಸರು [[slnc 1100]] ಅನನ್ಯಾ ರಾವ್.", "question": "q-name", "expect": { "fullName": "ಅನನ್ಯಾ ರಾವ್" }, "tags": ["name", "pause"] },
+    { "id": "kn-dob", "lang": "kn", "voice": "Soumya", "text": "ನನ್ನ ಜನ್ಮ ದಿನಾಂಕ ಹದಿನಾಲ್ಕು ಆಗಸ್ಟ್ ಎರಡು ಸಾವಿರದ ಆರು.", "question": "q-dob", "expect": { "dateOfBirth": "2006-08-14" }, "tags": ["date"] },
+    { "id": "kn-phone", "lang": "kn", "voice": "Soumya", "text": "ನನ್ನ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಒಂಬತ್ತು ಎಂಟು ನಾಲ್ಕು ಐದು ಸೊನ್ನೆ, ಒಂದು ಎರಡು ಮೂರು ನಾಲ್ಕು ಐದು.", "question": "q-mobile", "expect": { "mobile": "9845012345" }, "tags": ["phone"] },
+    { "id": "kn-mixed", "lang": "kn", "voice": "Soumya", "text": "ನಮ್ಮ ತಂದೆ ಫಾರ್ಮರ್, ಇಯರ್ಲಿ ಇನ್‌ಕಮ್ ಎಂಬತ್ತು ಸಾವಿರ.", "question": "q-family", "expect": { "annualIncome": "80000", "guardianOccupation": "Farmer (Father)" }, "tags": ["mixed", "currency"] }
+  ]
+}

@@ -1,0 +1,150 @@
+{
+ "provider": "smallest-pulse",
+ "path": "clean file (macOS voice → 16 kHz WAV → /api/speech/stt)",
+ "items": [
+  {
+   "id": "en-name-pause",
+   "transcript": "My name is Anyarao.",
+   "latencyMs": 587,
+   "error": null,
+   "audioMs": 2994,
+   "mode": "batch"
+  },
+  {
+   "id": "en-dob",
+   "transcript": "I was born on the fourteenth of August, two thousand six.",
+   "latencyMs": 329,
+   "error": null,
+   "audioMs": 3916,
+   "mode": "batch"
+  },
+  {
+   "id": "en-family",
+   "transcript": "My father is a farm, and our annual family income is eighty thousand rupees.",
+   "latencyMs": 346,
+   "error": null,
+   "audioMs": 5328,
+   "mode": "batch"
+  },
+  {
+   "id": "en-correction",
+   "transcript": "Actually, change our annual income to ninety thousand.",
+   "latencyMs": 326,
+   "error": null,
+   "audioMs": 3776,
+   "mode": "batch"
+  },
+  {
+   "id": "en-phone",
+   "transcript": "My mobile number is nine eight four five zero one two three four five.",
+   "latencyMs": 405,
+   "error": null,
+   "audioMs": 4689,
+   "mode": "batch"
+  },
+  {
+   "id": "en-lakh",
+   "transcript": "My mother is a teacher and the family income is one lakh twenty thousand.",
+   "latencyMs": 330,
+   "error": null,
+   "audioMs": 4527,
+   "mode": "batch"
+  },
+  {
+   "id": "hi-family",
+   "transcript": "मेरे पापा किसान हैं और हमारी सालाना आय 80 हज़ार रुपए है।",
+   "latencyMs": 459,
+   "error": null,
+   "audioMs": 4475,
+   "mode": "batch"
+  },
+  {
+   "id": "hi-dob",
+   "transcript": "मेरी जन्म तिथि चौदह अगस्त दो हज़ार छह है",
+   "latencyMs": 365,
+   "error": null,
+   "audioMs": 3188,
+   "mode": "batch"
+  },
+  {
+   "id": "hi-correction",
+   "transcript": "मेरी आय 90 हज़ार कर दो",
+   "latencyMs": 354,
+   "error": null,
+   "audioMs": 1876,
+   "mode": "batch"
+  },
+  {
+   "id": "hi-phone",
+   "transcript": "मेरा mobile number है नौ आठ चार पांच शून्य एक दो तीन चार पांच",
+   "latencyMs": 349,
+   "error": null,
+   "audioMs": 4661,
+   "mode": "batch"
+  },
+  {
+   "id": "hi-mixed",
+   "transcript": "मियर पापा फार्म रहैन ऐनुअल इनकम अस्सी हजार",
+   "latencyMs": 323,
+   "error": null,
+   "audioMs": 3679,
+   "mode": "batch"
+  },
+  {
+   "id": "hi-name-pause",
+   "transcript": "मेरा नाम अनन्या राव है।",
+   "latencyMs": 366,
+   "error": null,
+   "audioMs": 2910,
+   "mode": "batch"
+  },
+  {
+   "id": "kn-family",
+   "transcript": "ನಮ್ಮ ತಂದೆ ರೈತರು ವಾರ್ಷಿಕ ಆದಾಯ 80,000 ರೂಪಾಯಿಯಿ.",
+   "latencyMs": 544,
+   "error": null,
+   "audioMs": 4480,
+   "mode": "stream"
+  },
+  {
+   "id": "kn-correction",
+   "transcript": "ಆದಾಯವನ್ನು 90,000ಕ್ಕೆ ಬದಲಾಯಿಸಿ.",
+   "latencyMs": 408,
+   "error": null,
+   "audioMs": 3099,
+   "mode": "stream"
+  },
+  {
+   "id": "kn-name-pause",
+   "transcript": "ನನ್ನ ಹೆಸರು? ಅನನ್ಯ ರಾವ್",
+   "latencyMs": 482,
+   "error": null,
+   "audioMs": 2901,
+   "mode": "stream"
+  },
+  {
+   "id": "kn-dob",
+   "transcript": "ನನ್ನ ಜನ್ಮ ದಿನಾಂಕ ಹದಿನಾಲ್ಕು ಆಗಸ್ಟ್ ಎರಡು ಸಾವಿರದ ಆರು.",
+   "latencyMs": 488,
+   "error": null,
+   "audioMs": 4108,
+   "mode": "stream"
+  },
+  {
+   "id": "kn-phone",
+   "transcript": "ನನ್ನ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ 98450123.",
+   "latencyMs": 592,
+   "error": null,
+   "audioMs": 6070,
+   "mode": "stream"
+  },
+  {
+   "id": "kn-mixed",
+   "transcript": "ನಮ್ಮ ತಂದೆ ಟಾರ್ಮರ್ ಇಯರ್ಲಿ ಇನ್ಕಮ್ 80,000.",
+   "latencyMs": 497,
+   "error": null,
+   "audioMs": 3597,
+   "mode": "stream"
+  }
+ ]
+}

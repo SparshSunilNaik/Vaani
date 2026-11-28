@@ -1,0 +1,114 @@
+{
+ "provider": "smallest-pulse",
+ "path": "acoustic (macOS voice → speakers → Mac mic → Chrome)",
+ "items": [
+  {
+   "id": "en-name-pause",
+   "transcript": "My name is Panyarao.",
+   "latencyMs": 4987,
+   "error": null
+  },
+  {
+   "id": "en-dob",
+   "transcript": "I was born on the 14th of August, 2006.",
+   "latencyMs": 1837,
+   "error": null
+  },
+  {
+   "id": "en-family",
+   "transcript": "My father is a farmer, and our annual family income is eighty thousand rupees.",
+   "latencyMs": 1964,
+   "error": null
+  },
+  {
+   "id": "en-correction",
+   "transcript": "Actually, change our annual income to ninety thousand.",
+   "latencyMs": 2561,
+   "error": null
+  },
+  {
+   "id": "en-phone",
+   "transcript": "My mobile number is nine eight four five zero one two three four five.",
+   "latencyMs": 1924,
+   "error": null
+  },
+  {
+   "id": "en-lakh",
+   "transcript": "My mother is a teacher and the family income is one lakh twenty thousand.",
+   "latencyMs": 1804,
+   "error": null
+  },
+  {
+   "id": "hi-family",
+   "transcript": "मेरे पापा किसान हैं और हमारी सालाना आय अस्सी हजार रुपए है",
+   "latencyMs": 1764,
+   "error": null
+  },
+  {
+   "id": "hi-dob",
+   "transcript": "मेरी जन्मतिथि चौदह अगस्त दो हजार छः है",
+   "latencyMs": 2032,
+   "error": null
+  },
+  {
+   "id": "hi-correction",
+   "transcript": "मेरी आय नब्बे हज़ार कर दो",
+   "latencyMs": 2028,
+   "error": null
+  },
+  {
+   "id": "hi-phone",
+   "transcript": "मेरा मोबाइल नंबर है नौ आठ चार पांच शून्य एक दो तीन चार पांच",
+   "latencyMs": 1896,
+   "error": null
+  },
+  {
+   "id": "hi-mixed",
+   "transcript": "Dear papa from you will income a sea hazard",
+   "latencyMs": 1939,
+   "error": null
+  },
+  {
+   "id": "hi-name-pause",
+   "transcript": "मेरा नाम अनन्या राव है।",
+   "latencyMs": 1712,
+   "error": null
+  },
+  {
+   "id": "kn-family",
+   "transcript": "ನಮ್ಮ ಸಂದೇಶಕರು ವಾರ್ಷಿಕ ಆದಾಯ ಎಂಬತ್ತು ಸಾವಿರ ರುಪಾಯಿ",
+   "latencyMs": 2123,
+   "error": null
+  },
+  {
+   "id": "kn-correction",
+   "transcript": "ಆದಾಯವನ್ನು ತೊಂಬತ್ತು ಸಾವಿರಕ್ಕೆ ಬದಲಾಯಿಸಿ.",
+   "latencyMs": 2047,
+   "error": null
+  },
+  {
+   "id": "kn-name-pause",
+   "transcript": "ನನ್ನ ಹೆಸರು ಅನನ್ಯ ರಾ? ವ್",
+   "latencyMs": 5782,
+   "error": null
+  },
+  {
+   "id": "kn-dob",
+   "transcript": "ನನ್ನ ಜನ್ಮ ದಿನಾಂಕ ಹದಿನಾಲ್ಕು ಆಗಸ್ಟ್ ಎರಡು ಸಾವಿರದ ಆರು.",
+   "latencyMs": 2039,
+   "error": null
+  },
+  {
+   "id": "kn-phone",
+   "transcript": "ನನ್ನ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಒಂಬತ್ತು ಎಂಟು ನಾಲ್ಕು ಐದು ಸೊನ್ನೆ ಒಂದು ಎರಡು ಮೂರು ನಾಲ್ಕು ಐದು.",
+   "latencyMs": 2188,
+   "error": null
+  },
+  {
+   "id": "kn-mixed",
+   "transcript": "ನಮ್ಮ ತಂದೆ ಟಾರ್ಮರ್ ಇಯರ್ಲಿ ಇನ್ಕಮ್ ಎಂಬತ್ತು ಸಾವಿರ.",
+   "latencyMs": 2000,
+   "error": null
+  }
+ ]
+}

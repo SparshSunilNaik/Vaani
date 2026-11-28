@@ -11,7 +11,7 @@ export interface Concept {
 }
 
 export const OCCUPATIONS: Concept[] = [
-  { value: 'Farmer', forms: ['farmer', 'farming', 'agriculture', 'agriculturist', 'cultivator', 'kisan', 'kisaan', 'kheti', 'किसान', 'खेती', 'कृषक', 'कृषि', 'फार्मर', 'ರೈತ', 'ರೈತರು', 'ಕೃಷಿ', 'ಕೃಷಿಕ', 'ಬೇಸಾಯ', 'ವ್ಯವಸಾಯ', 'ಫಾರ್ಮರ್', 'ಒಕ್ಕಲು'] },
+  { value: 'Farmer', forms: ['farmer', 'farming', 'farm', 'फार्म', 'ಫಾರ್ಮ್', 'agriculture', 'agriculturist', 'cultivator', 'kisan', 'kisaan', 'kheti', 'किसान', 'खेती', 'कृषक', 'कृषि', 'फार्मर', 'ರೈತ', 'ರೈತರು', 'ಕೃಷಿ', 'ಕೃಷಿಕ', 'ಬೇಸಾಯ', 'ವ್ಯವಸಾಯ', 'ಫಾರ್ಮರ್', 'ಒಕ್ಕಲು'] },
   { value: 'Daily-wage labourer', forms: ['labourer', 'laborer', 'labour', 'labor', 'daily wage', 'daily wages', 'coolie', 'mazdoor', 'majdoor', 'mazdur', 'मजदूर', 'मजदूरी', 'दिहाड़ी', 'दिहाडी', 'ಕೂಲಿ', 'ಕಾರ್ಮಿಕ', 'ಕೂಲಿಕಾರ'] },
   { value: 'Teacher', forms: ['teacher', 'lecturer', 'professor', 'shikshak', 'adhyapak', 'शिक्षक', 'अध्यापक', 'टीचर', 'ಶಿಕ್ಷಕ', 'ಶಿಕ್ಷಕಿ', 'ಮೇಷ್ಟ್ರು', 'ಟೀಚರ್', 'ಉಪನ್ಯಾಸಕ'] },
   { value: 'Auto-rickshaw driver', forms: ['auto driver', 'rickshaw driver', 'auto rickshaw', 'auto chalak', 'ऑटो ड्राइवर', 'ऑटो चालक', 'ಆಟೋ ಚಾಲಕ', 'ಆಟೋ ಡ್ರೈವರ್'] },

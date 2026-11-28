@@ -90,6 +90,18 @@ describe('field extraction', () => {
     expect(ex('fullName', 'my name is')).toBeNull()
     expect(ex('fullName', 'मेरा नाम')).toBeNull()
   })
+  it('handles transcript quirks observed from Smallest.ai Pulse', () => {
+    expect(ex('fullName', 'ನನ್ನ ಹೆಸರು? ಅನನ್ಯ ರಾವ್')?.value).toBe('ಅನನ್ಯ ರಾವ್')
+    expect(ex('guardianOccupation', 'My father is a farm')?.value).toBe('Farmer (Father)')
+    expect(ex('annualIncome', 'ನಮ್ಮ ತಂದೆ ರೈತರು ವಾರ್ಷಿಕ ಆದಾಯ 80,000 ರೂಪಾಯಿಯಿ.')?.value).toBe('80000')
+    expect(ex('annualIncome', 'ಆದಾಯವನ್ನು 90,000ಕ್ಕೆ ಬದಲಾಯಿಸಿ.', false, true)?.value).toBe('90000')
+    expect(ex('mobile', 'मेरा mobile number है नौ आठ चार पांच शून्य एक दो तीन चार पांच')?.value).toBe('9845012345')
+    expect(ex('mobile', 'ನನ್ನ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ 98450123.')?.clarify).toBe('phone_length')
+  })
+  it('drops sentence punctuation that some recognisers add', () => {
+    expect(ex('fullName', 'My name is Ananya Rao.')?.value).toBe('Ananya Rao')
+    expect(ex('fullName', 'मेरा नाम अनन्या राव है।')?.value).toBe('अनन्या राव')
+  })
   it('does not treat a bare "yes" as a name', () => {
     expect(ex('fullName', 'yes', false, true)).toBeNull()
   })

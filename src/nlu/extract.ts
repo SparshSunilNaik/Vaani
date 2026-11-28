@@ -71,7 +71,8 @@ const TRAIL_PATTERNS: RegExp[] = [
 ]
 
 export function stripFillers(raw: string): string {
-  let s = canonical(raw).replace(/[.,!?।]+$/g, '').replace(/[“”"]/g, '').trim()
+  // Recognisers sometimes insert "?", "!" or ";" mid-utterance ("ನನ್ನ ಹೆಸರು? ಅನನ್ಯ ರಾವ್").
+  let s = canonical(raw).replace(/[.,!?।]+$/g, '').replace(/[“”"]/g, '').replace(/\s*[?!;:।]+\s*/g, ' ').trim()
   for (let round = 0; round < 3; round++) {
     const before = s
     for (const p of LEAD_PATTERNS) s = s.replace(p, '')
@@ -105,7 +106,7 @@ function restoreCase(value: string, raw: string): string {
     .split(' ')
     .map((w) => {
       const orig = words.find((o) => o.replace(/[.,!?]+$/, '').toLowerCase() === w)
-      if (orig && /[A-Z]/.test(orig)) return orig.replace(/[,!?]+$/, '')
+      if (orig && /[A-Z]/.test(orig)) return orig.replace(/[.,!?।]+$/, '')
       return titleCase(w)
     })
     .join(' ')

@@ -12,6 +12,9 @@ import { Complete, Confirmation } from './screens/Finish'
 import { FORMS, getForm } from './domain/forms'
 import { LANGS, type Lang } from './domain/types'
 import { makePdfBlob } from './pdf/browser'
+import { fetchSpeechConfig, type SpeechConfig } from './speech/serverApi'
+import { isStaticPrompt } from './domain/staticPrompts'
+import { SpeechChip } from './ui/SpeechSettings'
 
 export default function App() {
   const [session, dispatch] = useSession()
@@ -26,9 +29,24 @@ export default function App() {
   const lang = session.lang
   const inConversation = session.stage === 'interview' || session.stage === 'review'
 
+  const [speechConfig, setSpeechConfig] = useState<SpeechConfig | null>(null)
+  useEffect(() => {
+    fetchSpeechConfig().then(setSpeechConfig)
+  }, [])
+  // Premium providers are used only when the server offers them AND the user consented.
+  // If unavailable, recognition falls back to the browser only if the user consented to that too.
+  const premiumStt = settings.sttProvider === 'pulse' && !!speechConfig?.stt.available
+  const premiumTts = settings.ttsProvider === 'lightning' && !!speechConfig?.tts.available && settings.premiumConsent
+  const stt: 'browser' | 'pulse' = premiumStt ? 'pulse' : 'browser'
+  const micAllowed = stt === 'pulse' ? settings.premiumConsent : settings.voiceConsent
+
   const voice = useVoice({
     lang,
-    micAllowed: settings.voiceConsent,
+    micAllowed,
+    stt,
+    tts: premiumTts ? 'lightning' : 'browser',
+    lightningVoices: speechConfig?.tts.voices,
+    isCacheable: isStaticPrompt,
     ttsOn: settings.tts,
     handsFree: settings.handsFree && session.stage === 'interview',
     onFinal: (text, source) => dispatch({ type: 'UTTERANCE', text, source, now: Date.now() }),
@@ -97,6 +115,7 @@ export default function App() {
           </button>
           <div className="hidden min-w-0 flex-1 md:block">{session.stage !== 'start' && <Stepper stage={session.stage} lang={lang} />}</div>
           <div className="ml-auto flex items-center gap-1">
+            {inConversation && <SpeechChip stt={voice.recognizerKind} tts={voice.ttsKind} />}
             {inConversation && (
               <label className="btn-ghost hidden cursor-pointer items-center gap-2 rounded-full text-sm sm:inline-flex">
                 <input type="checkbox" className="size-4 accent-[var(--color-jade)]" checked={settings.tts} onChange={(e) => setSettings({ tts: e.target.checked })} data-testid="tts-toggle" />
@@ -158,6 +177,9 @@ export default function App() {
             lang={lang}
             voiceConsent={settings.voiceConsent}
             setVoiceConsent={(v) => setSettings({ voiceConsent: v })}
+            settings={settings}
+            setSettings={setSettings}
+            speechConfig={speechConfig}
             onChooseForm={(id) => dispatch({ type: 'CHOOSE_FORM', formId: id })}
             onBegin={() => dispatch({ type: 'BEGIN_INTERVIEW', now: Date.now() })}
             onBack={() => dispatch({ type: 'BACK', now: Date.now() })}
@@ -166,10 +188,10 @@ export default function App() {
         {session.stage === 'interview' && (
           <>
             <Conversation
-              handsFree={<HandsFreeToggle lang={lang} on={settings.handsFree} disabled={!settings.voiceConsent} onChange={(v) => setSettings({ handsFree: v })} />}
+              handsFree={<HandsFreeToggle lang={lang} on={settings.handsFree} disabled={!micAllowed} onChange={(v) => setSettings({ handsFree: v })} />}
               session={session}
               voice={voice}
-              micAllowed={settings.voiceConsent}
+              micAllowed={micAllowed}
               onAnswer={answer}
               onReview={() => {
                 voice.interrupt()
@@ -183,7 +205,7 @@ export default function App() {
             />
           </>
         )}
-        {session.stage === 'review' && <Review session={session} dispatch={dispatch} voice={voice} micAllowed={settings.voiceConsent} onAnswer={answer} />}
+        {session.stage === 'review' && <Review session={session} dispatch={dispatch} voice={voice} micAllowed={micAllowed} onAnswer={answer} />}
         {session.stage === 'confirmation' && <Confirmation session={session} dispatch={dispatch} onExported={setPdf} />}
         {session.stage === 'export' && (
           <Complete

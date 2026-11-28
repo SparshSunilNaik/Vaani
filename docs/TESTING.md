@@ -12,7 +12,13 @@ All results below were produced on 28 Nov 2026 on macOS (Apple Silicon), Node 26
 | `src/speech/recognizer.test.ts` | Web Speech adapter with a fake `SpeechRecognition`: unsupported browser, continuous listening across a natural pause and end-of-turn after silence, interim text kept when the user taps stop, error-code mapping. |
 | `src/pdf/pdf.test.ts` | The PDF is valid (`%PDF-`), has one page, and is **text-extracted with PDF.js like an ordinary viewer**. It contains every value including `₹90,000`, the declaration line, the signature disclaimer and the sample banner. Missing required fields print "Not provided (required)". The blank template is recognised by its identifier, and random bytes are rejected. |
 
-Result: **81 tests passed** across 5 files.
+| `src/speech/audio.test.ts` | WAV header, resampling, peak normalisation with a gain cap. End-pointer: natural pause, noisy room above the default threshold, isolated noise spikes, reverb just under the threshold, no speech, 30 s cap. |
+| `src/speech/providers.test.ts` | Provider selection. Pulse recogniser with the server mocked: transcript, processing state, every server error mapped without falling back to another service, empty transcript, cancellation. Transcript response validation. Lightning: failure reported (so the caller falls back), per-language availability, caching only static prompts, cancel (no overlapping playback), sentence chunking. Secret isolation: frontend source and built bundle contain no key, provider host or `VITE_` secret; `.dev.vars`/`.env` git-ignored. |
+| `functions/api/speech/speech.test.ts` | Pages Functions with `fetch` mocked: config hides secrets and reports each missing protection; access token, cross-origin, enable flag; language, media type, WAV format, duration and size validated **before any paid call**; en → pre-recorded endpoint with Bearer auth; kn → India-region streaming WebSocket (PCM frames + `close_stream`); upstream 401 → safe error + refund, no key echoed; 429 retried exactly once; timeout not retried; malformed upstream JSON; persistent lifetime budget and per-client daily limit in KV; TTS fixed model/voice regardless of client fields, text bounds, empty audio. |
+
+Result: **133 tests passed** across 8 files (`npm test`).
+
+Offline evaluation: `npm run eval` scores recorded transcripts with the real dialogue engine. See `docs/SPEECH-EVALUATION.md`.
 
 ## 2. Browser tests: `npm run test:e2e` (Playwright)
 
@@ -30,7 +36,9 @@ Speech input in these tests uses the **simulated recognizer** (`?simulate=1`). T
 | Unsupported browser | Speech API removed → message shown, mic disabled, typed answers work |
 | Upload | Random PDF rejected honestly; the downloaded blank template is recognised |
 
-Result: **14 / 14 passed** (7 tests × 2 viewports).
+| Premium speech (`e2e/premium.spec.ts`) | `/api/speech/*` mocked at the network layer and Chromium's fake microphone. Pulse and Lightning selected → mic **disabled until the separate Smallest.ai consent** → real capture → WAV upload with `audio/wav`, `RIFF` header and access code → transcript fills the form; provider chip shown; TTS requests carry only `{text, lang}`. Failure: quota error shown, confirmed answers intact, **still on Pulse (no silent switch)**, Lightning failure falls back to the device voice with a notice. Static hosting: premium options disabled, browser speech default. |
+
+Result: **20 / 20 passed** (10 tests × 2 viewports).
 
 ## 3. Real microphone verification
 
@@ -79,6 +87,39 @@ Follow-up runs in the same session:
 5. Say "Actually, change our annual income to ninety thousand" and check the read-back mentions the old value.
 6. Block the microphone in site settings, tap the mic, and check the permission message appears.
 
+## 3b. Smallest.ai live testing (paid, opt-in)
+
+These ran against `npm run dev:full` (Wrangler Pages dev with local KV), using the owner's key in `.dev.vars`.
+
+- **Pulse STT:**
+  - 18-utterance corpus, clean files. Median server round trip 405 ms.
+  - Kannada over the India-region WebSocket worked from the Workers runtime (`workerd`).
+- **Lightning v3.1 Pro TTS:** 6 prompts (2 per language), about 1.0–1.6 s per reply. A round trip through Pulse recovered 6/6 keyword pairs, including ₹80,000 in all three languages.
+- **Acoustic head-to-head, browser vs Pulse:** see `docs/SPEECH-EVALUATION.md`.
+- **In-app Lightning playback in real Chrome:** en and kn, `audio/mpeg`, `no-store`, no fallback. Re-verified after adding chunking.
+- **Server rejection paths:** verified with curl against the live local server, with no paid calls: no/wrong token, bad language, non-WAV, 8 kHz WAV, too short, 31 s, cross-origin, GET, text > 400, bad JSON.
+- **Spend:** estimated **$0.046** in total (`docs/USAGE-LEDGER.md`).
+
+### Bugs found by live and acoustic testing (all fixed, with regression tests)
+
+1. Recognisers add sentence punctuation. "My name is Ananya Rao." was stored with a trailing full stop, and Pulse's "ನನ್ನ ಹೆಸರು? ಅನನ್ಯ ರಾವ್" defeated the framing-phrase stripper.
+2. "farm" / "फार्म" for "farmer" (both Chrome and Pulse) added as surface forms. Values are still read back for confirmation.
+3. **Voice-activity detection** for premium capture. The first design never ended the turn in a real room:
+   - 128-sample frames were too spiky to judge energy.
+   - Auto-gain boosted room noise during silence.
+   - The noise floor only learned during frames already classified as silence.
+
+   Rebuilt with:
+   - 30 ms windows
+   - two-window hysteresis
+   - a calibrated, minimum-tracking floor
+   - a threshold relative to the speaker's own level
+   - auto-gain off, with peak normalisation before upload
+
+   End of speech → transcript went from "never / 7.7 s" to about 2 s in the same room.
+4. Browser end-of-turn timer raised from 1.6 s to 2.5 s after the comparison showed Chrome truncating far-field speech. Both settings are reported.
+5. TTS replies are chunked at sentence boundaries (≤ 240 characters, keeping closing quotes) so long turns never exceed the server limit.
+
 ## 4. Other checks
 
 - `npm run build` passes: type-check (`tsc -b`) plus the Vite production bundle.
@@ -97,6 +138,8 @@ Follow-up runs in the same session:
 
 - Safari, Firefox and Edge recognition were **not tested**.
 - Android Chrome was tested only by viewport emulation, not on a device.
-- Recognition accuracy for real human speakers (accents, noise) has not been measured. The acoustic test uses synthesised voices.
+- Recognition accuracy for real human speakers (accents, noise) has not been measured, for either provider. All acoustic tests use synthesised voices.
+- Smallest.ai voices were chosen from catalog tags; nobody has listened to them yet.
+- Workers KV quota accounting is eventually consistent (see CLOUDFLARE-DEPLOYMENT.md). It is not yet a Durable Object.
 - Kannada spoken replies need an installed Kannada voice. Chrome on macOS lists macOS voices such as Soumya, but Chrome on Windows or Linux has none.
 - The interpreter's vocabulary is bounded (see README → Known limitations).

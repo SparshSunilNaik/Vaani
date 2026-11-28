@@ -20,9 +20,18 @@ src/
 │   ├── dates.ts         Spoken/typed dates in three languages, day-first numeric
 │   ├── lexicon.ts       Concepts: occupations, relations, courses, districts, intent cues
 │   └── extract.ts       Typed extractors that return a value OR a clarification request
-├── speech/          Browser adapters behind interfaces
+├── speech/          Speech providers behind interfaces
 │   ├── recognizer.ts    Recognizer interface; WebSpeechRecognizer; SimulatedRecognizer (tests only)
+│   ├── pulseRecognizer.ts  Smallest.ai Pulse via /api/speech/stt
+│   ├── audio.ts         Mic capture (AudioWorklet), windowed energy VAD/end-pointer, WAV encoder
+│   ├── tts.ts           SpeechSynthesisProvider: BrowserTTS, LightningTTS (chunking, static-prompt cache)
+│   ├── serverApi.ts     Client for Vaani's own /api/speech/* (timeouts, response validation)
 │   └── synth.ts         speechSynthesis wrapper with per-language voice selection
+functions/           Cloudflare Pages Functions (server side; holds the API key)
+├── api/speech/config.ts   GET: availability + fixed models/voices (no secrets)
+├── api/speech/stt.ts      POST WAV → Pulse (en/hi pre-recorded, kn India-region streaming)
+├── api/speech/tts.ts      POST {text, lang} → Lightning v3.1 Pro MP3
+└── _lib/                  guard (enable flag + access token + origin), quota (KV budgets), wav validation, smallest client
 ├── pdf/
 │   ├── buildPdf.ts      pdf-lib template renderer + template identification
 │   └── browser.ts       Font loading, canvas shaping for Indic text, download
@@ -90,6 +99,28 @@ No AI credentials are available, and the hackathon needs a demo that works relia
 
 The `extractField(field, text, ctx)` boundary is where an LLM interpreter could plug in later. That would run behind a Cloudflare Pages Function, use structured outputs and schema validation, ask the user for consent before sending text, and fall back to the deterministic interpreter. This is not implemented.
 
+## Premium speech (Smallest.ai)
+
+```
+mic → AudioWorklet → 30 ms windows → end-pointer (calibrated noise floor, 2-window hysteresis,
+      relative-to-speaker threshold, 1.6 s end silence, 30 s cap; auto-gain off) → peak-normalised 16 kHz WAV
+    → POST /api/speech/stt (x-vaani-access) → guard → WAV header validation → KV budget reservation
+    → Pulse (en/hi: POST /waves/v1/stt/?model=pulse; kn: wss api.india.smallest.ai/waves/v1/stt/live)
+    → { text } → same dialogue engine as browser speech
+reply text → chunk ≤ 240 chars → POST /api/speech/tts → Lightning v3.1 Pro (voice fixed per language) → MP3 → <audio>
+```
+
+- **Provider selection** lives in Settings (`sttProvider`, `ttsProvider`), with two separate consents (browser speech service; Smallest.ai). The mic opens only for a provider the user consented to. If Pulse is unavailable, Vaani uses browser speech only when that was separately allowed; otherwise it offers typing.
+- **Failures**:
+  - Errors map to explicit states (service unavailable, quota exhausted, access denied).
+  - Session state is never touched by a failed request.
+  - A TTS failure falls back to the device voice for that one reply, with a visible notice.
+- **Echo/overlap**:
+  - Recognition is aborted before any playback.
+  - One audio element at a time; interrupting cancels playback.
+  - The mic starts 300 ms after cancelling speech.
+  - Echo cancellation is on.
+
 ## PDF
 
 `buildPdf.ts` draws a controlled A4 template with pdf-lib:
@@ -106,4 +137,4 @@ The `extractField(field, text, ctx)` boundary is where an LLM interpreter could 
 
 - `localStorage['vaani.session.v1']` holds the session: field values, transcript text and status. `vaani.settings.v1` holds the settings: voice consent, voice replies and hands-free. "Clear session" deletes both.
 - Audio is never recorded or stored by Vaani. The Web Speech API streams audio to the browser vendor's recogniser: **Google for Chrome**, Apple for Safari. Vaani asks for explicit consent before enabling the mic.
-- Nothing is sent to any Vaani server, and there is no Vaani server.
+- Without premium speech, nothing is sent to Vaani's server. With it, audio and reply text pass through the Pages Functions to Smallest.ai and are not stored.

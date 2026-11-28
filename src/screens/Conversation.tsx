@@ -18,6 +18,9 @@ export const ERROR_COPY: Record<RecognizerErrorKind, string> = {
   language_unsupported: 'This browser cannot recognise speech in the selected language. Try Chrome, switch language, or type your answer.',
   unsupported: 'This browser does not support speech recognition. Chrome or Edge on desktop or Android works best. You can type every answer below.',
   failed: 'Speech recognition stopped unexpectedly. Please try again, or type your answer.',
+  service_unavailable: 'Smallest.ai speech recognition is unavailable right now. Your answers are safe. Try again, switch to browser speech below, or type your answer.',
+  quota_exceeded: 'The premium speech allowance for today has been used up. Switch to browser speech below, or type your answer.',
+  access_denied: 'Premium speech needs a valid access code. Enter it in the speech settings, switch to browser speech, or type your answer.',
 }
 
 export function VoiceStatus({ voice, lang, micAllowed }: { voice: Voice; lang: Lang; micAllowed: boolean }) {
@@ -39,9 +42,10 @@ export function VoiceStatus({ voice, lang, micAllowed }: { voice: Voice; lang: L
           </Notice>
         </div>
       )}
-      {voice.voicesLoaded && !voice.voice && voice.synthSupported && (
+      {voice.voicesLoaded && !voice.ttsAvailable && voice.synthSupported && (
         <Notice tone="info">{tr('textOnly', lang, { lang: LANG_META[lang].english })}</Notice>
       )}
+      {voice.ttsNotice && <Notice tone="info">{voice.ttsNotice}</Notice>}
     </div>
   )
 }
@@ -123,7 +127,7 @@ export function Conversation({
     <div className="mx-auto grid max-w-6xl gap-8 px-4 pt-2 pb-16 sm:px-6 lg:grid-cols-[1fr_400px]">
       <div className="min-w-0">
         <div className="flex items-center justify-between gap-3">
-          <button className="btn-ghost -ml-3 inline-flex items-center gap-1.5 rounded-full text-sm" onClick={onBack}>
+          <button className="btn-ghost -ml-3 inline-flex items-center gap-1.5 rounded-full text-sm" onClick={onBack} data-testid="back-from-conversation">
             {Icon.back('size-4')} {tr('back', lang)}
           </button>
           <p className="text-sm text-ink-3" data-testid="progress">

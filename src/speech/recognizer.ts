@@ -15,17 +15,23 @@ export type RecognizerErrorKind =
   | 'language_unsupported'
   | 'unsupported'
   | 'failed'
+  /** Server-side provider problems (never silently retried with another service). */
+  | 'service_unavailable'
+  | 'quota_exceeded'
+  | 'access_denied'
 
 export interface RecognizerHandlers {
   onStart?: () => void
   onPartial?: (text: string) => void
+  /** Audio captured; waiting for a server-side transcript. */
+  onProcessing?: () => void
   onFinal?: (text: string, confidence: number | null) => void
   onError?: (kind: RecognizerErrorKind, detail?: string) => void
   onEnd?: () => void
 }
 
 export interface Recognizer {
-  readonly kind: 'webspeech' | 'simulated'
+  readonly kind: 'webspeech' | 'simulated' | 'pulse'
   readonly supported: boolean
   start(lang: string, handlers: RecognizerHandlers): void
   stop(): void
@@ -62,7 +68,7 @@ export function mapError(code: string): RecognizerErrorKind | null {
 }
 
 /** End the turn after this much silence following speech. */
-export const END_SILENCE_MS = 1600
+export const END_SILENCE_MS = 2500
 /** Hard cap on a single listening turn. */
 export const MAX_TURN_MS = 30000
 
