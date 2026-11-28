@@ -72,7 +72,7 @@ node scripts/real-speech-check.mjs         # macOS only: plays speech aloud, rea
 
 Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Voice support (tested on macOS, Google Chrome , 28 Nov 2026)
+## Voice support (tested on macOS, Google Chrome 158.0.8127.38, 28 Nov 2026)
 
 See [docs/TESTING.md](docs/TESTING.md#real-microphone-verification) for the transcripts.
 
