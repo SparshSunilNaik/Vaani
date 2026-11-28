@@ -1,0 +1,161 @@
+@import 'tailwindcss';
+
+/*
+ * Vaani design tokens — "modern Indian civic utility meets editorial".
+ * Warm paper surfaces, deep ink, jade for action/confirmation, marigold for
+ * attention (provisional), vermilion only for errors.
+ */
+@theme {
+  --font-sans: 'Public Sans Variable', 'Noto Sans Kannada Variable', 'Noto Sans Devanagari Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Fraunces Variable', 'Noto Sans Kannada Variable', 'Noto Sans Devanagari Variable', ui-serif, Georgia, serif;
+
+  --color-paper: #f6f2ea;
+  --color-paper-2: #eee8dc;
+  --color-card: #fffdf8;
+  --color-ink: #1b2420;
+  --color-ink-2: #3a4640;
+  --color-ink-3: #5c6760;
+  --color-line: #ddd5c6;
+  --color-line-2: #cbc1ae;
+
+  --color-jade: #1f5c4a;
+  --color-jade-700: #174637;
+  --color-jade-500: #2c7a63;
+  --color-jade-100: #d6e6dc;
+  --color-jade-50: #e9f1ec;
+
+  --color-marigold: #a86a08;
+  --color-marigold-400: #d99a2b;
+  --color-marigold-50: #fbf1dc;
+
+  --color-vermilion: #a83a22;
+  --color-vermilion-50: #f8e6e0;
+
+  --radius-card: 18px;
+  --shadow-card: 0 1px 0 rgb(27 36 32 / 0.04), 0 8px 24px -12px rgb(27 36 32 / 0.18);
+  --shadow-lift: 0 1px 0 rgb(27 36 32 / 0.05), 0 18px 40px -18px rgb(27 36 32 / 0.35);
+
+  --animate-breathe: breathe 2.4s ease-in-out infinite;
+  --animate-ring: ring 1.6s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+  --animate-rise: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+  @keyframes breathe {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+  }
+  @keyframes ring {
+    0% { transform: scale(1); opacity: 0.45; }
+    100% { transform: scale(1.7); opacity: 0; }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply font-sans antialiased;
+    font-size: 17px;
+    line-height: 1.55;
+    min-height: 100dvh;
+    background:
+      radial-gradient(1200px 500px at 85% -10%, rgb(31 92 74 / 0.07), transparent 60%),
+      var(--color-paper);
+  }
+  :lang(kn), :lang(hi) {
+    line-height: 1.7;
+  }
+  ::selection {
+    background: var(--color-jade-100);
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-jade-500);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+}
+
+@layer components {
+  .card {
+    background: var(--color-card);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-6 font-semibold transition-[background,color,box-shadow,transform] duration-150 select-none;
+    min-height: 52px;
+  }
+  .btn:active {
+    transform: translateY(1px);
+  }
+  .btn:disabled {
+    @apply cursor-not-allowed opacity-50;
+  }
+  .btn-primary {
+    background: var(--color-jade);
+    color: #fff;
+    box-shadow: 0 6px 16px -8px rgb(31 92 74 / 0.7);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-jade-700);
+  }
+  .btn-secondary {
+    background: var(--color-card);
+    color: var(--color-ink);
+    border: 1.5px solid var(--color-line-2);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    border-color: var(--color-ink-3);
+  }
+  .btn-ghost {
+    color: var(--color-ink-2);
+    min-height: 44px;
+    @apply px-3;
+  }
+  .btn-ghost:hover {
+    color: var(--color-ink);
+    background: var(--color-paper-2);
+  }
+  .eyebrow {
+    @apply text-xs font-bold tracking-[0.14em] uppercase;
+    color: var(--color-ink-3);
+  }
+  .input {
+    @apply w-full rounded-xl px-4 text-base;
+    min-height: 52px;
+    background: var(--color-card);
+    border: 1.5px solid var(--color-line-2);
+    color: var(--color-ink);
+  }
+  .input:focus {
+    outline: none;
+    border-color: var(--color-jade-500);
+    box-shadow: 0 0 0 4px rgb(44 122 99 / 0.18);
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
