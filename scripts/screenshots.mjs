@@ -19,6 +19,7 @@ const SILENT = join(tmpdir(), 'vaani-silent.mp3')
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'anullsrc=r=24000:cl=mono', '-t', '0.4', '-q:a', '9', SILENT])
 const TOKEN = (() => {
   try {
+    if (process.env.ACCESS_CODE_FILE) return readFileSync(process.env.ACCESS_CODE_FILE, 'utf8').trim()
     return readFileSync('.dev.vars', 'utf8').match(/^VAANI_ACCESS_TOKEN=(.*)$/m)?.[1]?.trim() ?? ''
   } catch {
     return ''

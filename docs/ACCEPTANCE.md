@@ -4,8 +4,9 @@
 
 **Setup:**
 
-- Rotate the API key first (see CLOUDFLARE-DEPLOYMENT.md).
-- `npm run dev:quota` and `npm run dev:full`, then open http://localhost:8788 in desktop Chrome with a real microphone in a normal room.
+- Open **https://vaani-2gz.pages.dev** in desktop Chrome with a real microphone in a normal room.
+- Your access code is in the git-ignored file `.local-secrets/production-access-code.txt` on your Mac. Enter it on the Form step. Never share it publicly or show it on screen.
+- Alternatively, run locally: `npm run dev:quota` and `npm run dev:full`, then open http://localhost:8788.
 - Click **Clear session** before each journey.
 
 **Fictional applicant** (never use real data):
@@ -38,10 +39,10 @@ For each item, record **Pass / Fail / Notes**. Write down what Vaani *heard* (sh
 | 9 | Hindi–English mix | Family question: "Mere papa farmer hain, annual income assi hazaar" | Farmer (Father), ₹80,000 | ☐ | |
 | 10 | Hostel form | Clear session → Form step → Student Hostel request → complete → PDF | All 8 fields filled, and the PDF downloads | ☐ | |
 | 11 | Microphone denied | In Chrome site settings, block the microphone → tap the mic | Clear "Microphone access was blocked" message. Typing still works. Progress is kept. | ☐ | |
-| 12 | Service failure and retry | Stop `npm run dev:full` (or switch off Wi-Fi) mid-conversation, tap the mic, then restore it and tap **Try again** | The error explains itself and answers stay intact. Retry works after the service is restored. | ☐ | |
+| 12 | Service failure and retry | Switch off Wi-Fi mid-conversation, tap the mic, then turn Wi-Fi back on and tap **Try again** | The error explains itself and answers stay intact. Retry works after the service is restored. | ☐ | |
 | 13 | Interrupt and no self-capture | While Vaani is speaking, tap the mic | Vaani stops speaking at once. Your answer, not Vaani's voice, appears in the transcript. | ☐ | |
 | 14 | Refresh and clear | Refresh mid-interview, then use **Clear session** | Refresh resumes at the same question. Clear session returns home and **Resume** disappears. | ☐ | |
-| 15 | Credential-free mode | Run `npm run dev` (port 5173) | "Voice isn't set up". There is no mic, the whole form completes by typing, and the PDF downloads. | ☐ | |
+| 15 | Credential-free mode | Leave **Allow voice** unticked on the live site, or run `npm run dev` locally | No mic is shown, with an explanation. The whole form completes by typing, and the PDF downloads. | ☐ | |
 
 ## Owner observations (fill in)
 

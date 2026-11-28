@@ -27,7 +27,11 @@ if (!process.argv.includes('--yes-spend')) {
   process.exit(2)
 }
 const ONLY = process.env.CASES?.split(',')
-const TOKEN = readFileSync('.dev.vars', 'utf8').match(/^VAANI_ACCESS_TOKEN=(.*)$/m)?.[1]?.trim()
+// Access code: ACCESS_CODE_FILE (e.g. .local-secrets/production-access-code.txt for the live site) or the local .dev.vars.
+const TOKEN = process.env.ACCESS_CODE_FILE
+  ? readFileSync(process.env.ACCESS_CODE_FILE, 'utf8').trim()
+  : readFileSync('.dev.vars', 'utf8').match(/^VAANI_ACCESS_TOKEN=(.*)$/m)?.[1]?.trim()
+const OUT_DIR = BASE.includes('localhost') ? 'eval/results' : 'eval/smoke'
 const corpus = JSON.parse(readFileSync('scripts/speech-corpus.json', 'utf8')).items.filter((c) => !ONLY || ONLY.includes(c.id))
 
 const SETUP = {
@@ -116,8 +120,8 @@ for (const c of corpus) {
   }
 }
 
-mkdirSync('eval/results', { recursive: true })
-for (const p of PROVIDERS) writeFileSync(`eval/results/acoustic-${p}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(results[p], null, 1))
+mkdirSync(OUT_DIR, { recursive: true })
+for (const p of PROVIDERS) writeFileSync(`${OUT_DIR}/acoustic-${p}-${BASE.includes('localhost') ? 'local' : 'production'}-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(results[p], null, 1))
 if (pulseUsd > 0) {
   const n = results.pulse.items.length
   appendFileSync(

@@ -1,123 +1,150 @@
-# Deploying Vaani to Cloudflare Pages (owner-run; not yet deployed)
+# Vaani on Cloudflare — production deployment
 
-Vaani has two deployable pieces:
+**Live:** https://vaani-2gz.pages.dev (Cloudflare Pages, Free plan). The project name is `vaani`; the `vaani.pages.dev` subdomain was already taken globally, so Cloudflare assigned `vaani-2gz`.
 
-| Piece | What | Where it lives | Needed for |
+## What was deployed (28 Nov 2026)
+
+| Resource | Type | How it was created | Notes |
 |---|---|---|---|
-| **Pages project `vaani`** | Static site (`dist/`) plus Pages Functions (`functions/api/speech/*`) | Git integration with this repo | Everything |
-| **Worker `vaani-quota`** | Hosts the `QuotaLedger` Durable Object (SQLite-backed, Workers **Free** plan eligible) | `workers/quota/` | Voice only |
+| Pages project **`vaani`** | Cloudflare Pages, **Git-integrated** with `SparshSunilNaik/Vaani` | Cloudflare REST API (`POST /accounts/{id}/pages/projects`, `source.type = github`), after the owner authorised the Cloudflare GitHub app once in the dashboard | Production branch `main`. Build: `npm run build` → `dist`. Node 22 (from `.node-version`). **Preview deployments: off.** PR comments: off. |
+| Worker **`vaani-quota`** | Worker hosting the `QuotaLedger` **SQLite-backed Durable Object** (Free-plan eligible) | `npx wrangler deploy -c workers/quota/wrangler.toml` | `workers_dev = false`, `preview_urls = false`, no routes, so there is **no public URL**. Reachable only through the Pages binding. |
+| Binding `VAANI_QUOTA_DO` | Durable Object binding (Pages → `vaani-quota` / `QuotaLedger`) | Declared in the committed root `wrangler.toml` | Production and preview |
+| Secret `VAANI_ACCESS_TOKEN` | Encrypted Pages secret (production) | `wrangler pages secret put` (value piped from a git-ignored local file) | The voice access code. Never in the repo, the bundle or URLs. |
+| Secret `SMALLEST_API_KEY` | Encrypted Pages secret (production) | Same (piped from the git-ignored `.dev.vars`) | See "Voice status" below |
 
-**Pages cannot define Durable Objects itself.** The ledger lives in this small separate Worker and is bound to the Pages project (per Cloudflare's Pages bindings docs).
+Nothing else in the account was created or changed. No DNS records, custom domains, tunnels, KV namespaces or GitHub Actions are used.
 
-## Prerequisites
+## Voice status (28 Nov 2026)
 
-- [ ] **Rotate the Smallest.ai API key first.** The current key appeared in an AI conversation. In the Smallest.ai console, create a new key, revoke the old one, and put the new one only into `.dev.vars` (local) and the Cloudflare secret (below). Never paste it into chat, code, screenshots or recordings.
-- [ ] A Cloudflare account (Free plan is enough) and access to this GitHub repo.
-- [ ] Choose an **access code**: 12 or more random characters, shared only with judges and testers.
-- [ ] Decide budgets. Suggested: `DAILY_BUDGET_USD=0.50`, `LIFETIME_BUDGET_USD=3.00`, `PER_CLIENT_DAILY_REQUESTS=80`.
+- **Voice is ON in production behind the access code**: `PAID_SPEECH_ENABLED="true"`, both secrets set, ledger bound.
+- **Owner-accepted exception.** The Smallest.ai key was **not rotated**, although it appeared in an earlier AI conversation. The owner explicitly instructed deployment with it: the key belongs to a friend, who has no other key.
+- **Residual risk.** Vaani's caps limit spending *through Vaani* only. Anyone holding the key could call Smallest.ai directly. Rotate it as soon as a new key can be created (procedure below).
 
-## Step 1 — Deploy the site (voice off; safe default)
+Production verification on the live site:
 
-1. Dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git** → `SparshSunilNaik/Vaani`.
-2. Fill in the build settings:
+| Check | Result |
+|---|---|
+| **Zero-spend ledger test.** Production deployed with `LIFETIME_BUDGET_USD="0"`. | Valid TTS, English STT and Kannada STT requests were all refused with `quota_exceeded/lifetime` in 0.15–0.46 s, before any upstream call. The cap was then restored to 0.90. |
+| Wrong or missing access code | 401 |
+| Cross-origin request | 401 |
+| Text over 400 characters | 413 |
+| Unsupported language | 400 |
+| Real Lightning → Pulse round trip, English / Hindi / Kannada | All 200. TTS 1.4–1.6 s, STT 0.8–0.9 s, transcripts correct. Kannada uses the India-region stream and works from Cloudflare. |
+| Real Chrome with the physical microphone → live site | English multi-field answer, Hindi correction and Kannada correction all transcribed correctly, about 2.1 s each |
+| Browser suite against the live URL (speech mocked) | 32/32 on desktop and mobile |
+| Secret scan | Public assets contain no key-shaped strings, provider host or access code |
+| **Fail-closed when the ledger is unreachable** | Verified by unit tests and locally. Not forced in production, because breaking the live binding would be unsafe. |
 
-   | Setting | Value |
-   |---|---|
-   | Production branch | `main` |
-   | Framework preset | React (Vite) |
-   | Build command | `npm run build` |
-   | Build output directory | `dist` |
-   | Root directory | *(leave empty)* |
+## How deployment works
 
-3. **Settings → Variables and Secrets** → add `NODE_VERSION` = `22` (plain text). Locally it was built with Node 26; 22 or newer is required.
-4. **Save and Deploy**. Pages discovers `functions/` automatically.
-5. Check:
-   - `https://<project>.pages.dev` loads.
-   - `https://<project>.pages.dev/api/speech/config` shows `"available": false`.
-   - The app says "Voice isn't set up". Typing completes the form and the PDF downloads.
+- **Automatic redeploys.** Every push to `main` triggers a production build and deployment (Git integration). There are no preview builds for other branches.
+- **Configuration lives in Git.** The root [`wrangler.toml`](../wrangler.toml) is the source of truth for runtime variables and the Durable Object binding. Cloudflare shows these read-only in the dashboard. Change them by committing.
+- **Secrets are never in Git.** They are set with `wrangler pages secret put NAME --project-name vaani`, which reads the value from stdin and stores it encrypted.
+- **Ledger changes.** If you change `workers/quota/`, redeploy it with `npx wrangler deploy -c workers/quota/wrangler.toml`. Push-to-deploy does not cover this Worker.
 
-   At this stage nothing can spend money.
+### Production vs preview
 
-## Step 2 — Deploy the quota ledger Worker (free)
-
-```bash
-npx wrangler login                      # opens the browser; approve
-cd workers/quota
-npx wrangler deploy                     # creates Worker "vaani-quota" with the QuotaLedger Durable Object
-cd ../..
-```
-
-- `workers_dev = false`, so the Worker gets **no public URL**. It is reachable only through bindings.
-- Its local-only test routes stay disabled unless `QUOTA_TEST_ROUTES` is passed on the command line, and that is never set in deployments.
-
-## Step 3 — Bind the ledger to Pages and add secrets
-
-In the Pages project → **Settings**:
-
-1. **Bindings → Add → Durable Object**:
-   - Variable name: `VAANI_QUOTA_DO`
-   - Durable Object namespace: `vaani-quota` / `QuotaLedger`
-   - Add it to **both Production and Preview**.
-2. **Variables and Secrets**:
-
-   | Name | Type | Value |
-   |---|---|---|
-   | `SMALLEST_API_KEY` | **Secret** (encrypted) | the **new** key |
-   | `VAANI_ACCESS_TOKEN` | **Secret** (encrypted) | your access code |
-   | `PAID_SPEECH_ENABLED` | Plain text | `true` |
-   | `DAILY_BUDGET_USD` | Plain text | e.g. `0.50` |
-   | `LIFETIME_BUDGET_USD` | Plain text | e.g. `3.00` |
-   | `PER_CLIENT_DAILY_REQUESTS` | Plain text | e.g. `80` |
-
-   **Do not** set `ALLOW_KV_QUOTA`. That non-atomic mode is for private local testing only.
-
-3. **Deployments → Retry deployment** (bindings and variables apply on the next deploy).
-
-CLI alternative for the secrets (prompts for the value; nothing is typed into files):
-
-```bash
-npx wrangler pages secret put SMALLEST_API_KEY --project-name vaani
-npx wrangler pages secret put VAANI_ACCESS_TOKEN --project-name vaani
-```
-
-## Step 4 — Verify voice
-
-1. `GET /api/speech/config` → `"available": true`.
-2. Open the site over **HTTPS** (`*.pages.dev` is HTTPS; browsers block the microphone on plain HTTP). Choose a language, tick **Allow voice**, enter the access code, and answer one question by voice.
-3. In the Smallest.ai console, confirm usage appears and roughly matches expectations: about $0.004 per minute of speech, about $0.02 per 1,000 characters of reply.
-4. Optional, with no credits spent: `E2E_BASE_URL=https://<project>.pages.dev npx playwright test`. These tests mock the speech API.
-
-## How spending is protected
-
-| Control | Where | Strength |
+| Setting | Production (top level of `wrangler.toml`) | Preview (`[env.preview]`) |
 |---|---|---|
-| Key only on the server (encrypted secret); never in the bundle; no `VITE_*` secrets | Pages | ✅ |
-| Paid speech off unless flag, key, access code **and** ledger are all present | `functions/_lib/guard.ts` | ✅ |
-| Access code (`x-vaani-access`, constant-time compare); same-origin check | Pages Functions | ✅ (a shared secret, not per-user identity) |
-| Fixed models; server-chosen voices; languages en/hi/kn only | Functions | ✅ |
-| STT input: WAV PCM 16 kHz mono 16-bit, 0.3–30 s, ≤ 1.1 MB; duration computed server-side | Functions | ✅ |
-| TTS input: ≤ 400 characters, ≤ 4 KB body | Functions | ✅ |
-| **Atomic** daily, lifetime and per-client caps, reserved before every paid call; **fails closed** if the ledger is unreachable | Durable Object | ✅ verified locally under 200 concurrent requests |
-| Upstream timeouts (15–20 s); at most one retry (429/5xx/network); sanitised errors | Functions | ✅ |
-| Per-client limit keyed on a hashed IP | Durable Object | ⚠️ Weak per-user signal (shared/rotating IPs). The **global caps are the real spend bound.** |
-| Estimated costs use published prices | Functions | ⚠️ Estimates, not billing. Keep a margin, and check the Smallest.ai console. |
+| `PAID_SPEECH_ENABLED` | `"true"` | always `"false"` |
+| `DAILY_BUDGET_USD` | `0.25` | `0` |
+| `LIFETIME_BUDGET_USD` | `0.90` (keeps cumulative spend under the approved $1, including the ~$0.05 already used in development) | `0` |
+| `PER_CLIENT_DAILY_REQUESTS` | `80` | `0` |
+| Secrets | `VAANI_ACCESS_TOKEN`, `SMALLEST_API_KEY` | none |
+| Deployments | every push to `main` | disabled |
 
-**Public access policy:** voice requires the access code. **Unrestricted public voice access is not approved.** The atomic caps bound the worst-case spend even if the code leaks, but a leak would let others use up the day's allowance. Rotate the access code by updating the `VAANI_ACCESS_TOKEN` secret and redeploying.
+## Spending protection
 
-## Costs
+Paid speech needs all four of these: `PAID_SPEECH_ENABLED="true"`, `SMALLEST_API_KEY`, `VAANI_ACCESS_TOKEN`, and the `VAANI_QUOTA_DO` ledger.
 
-| Item | Cost | Source |
-|---|---|---|
-| Cloudflare Pages + Functions | Free plan | — |
-| Durable Objects (Free plan) | 100,000 requests/day, 5 GB storage; SQLite-backed only | developers.cloudflare.com/durable-objects/platform/pricing |
-| Smallest.ai Pulse | ≈ $0.003–0.004 / min | published pay-as-you-go prices, checked 28 Nov 2026 |
-| Smallest.ai Lightning v3.1 Pro | ≈ $0.195 / 10K characters | published pay-as-you-go prices, checked 28 Nov 2026 |
+- Every paid request first **atomically reserves** its worst-case estimated cost in the Durable Object, against the daily cap, the lifetime cap and a per-client daily request count.
+- If the ledger refuses or is unreachable, the request is refused **before** any call to Smallest.ai (fail closed).
+- Input is bounded: speech-to-text at most 30 s of 16 kHz WAV, text-to-speech at most 400 characters. Models are fixed and voices are chosen server-side.
+- Upstream calls have 15–20 s timeouts and at most one retry.
 
-## Local equivalents
+Limitations:
+
+- Costs are **estimates** from published prices (Pulse ≈ $0.004/min, Lightning Pro ≈ $0.195/10K characters). The Smallest.ai console is the source of truth.
+- The per-client limit uses a hashed IP, which is a weak per-person signal. The global caps are the real bound.
+- Voice access is protected by **one shared access code**, not per-user accounts. **Unrestricted public voice access is not approved.** Share the code only with judges and testers.
+
+## Routine procedures
+
+### Rotate the Smallest.ai key (recommended as soon as possible; repeat if ever exposed)
+
+1. In the Smallest.ai console, create a new key and revoke the old one.
+2. Put the new key in the git-ignored `.dev.vars` (`SMALLEST_API_KEY=...`).
+3. Upload it without printing it:
+   ```bash
+   grep '^SMALLEST_API_KEY=' .dev.vars | cut -d= -f2- | tr -d '\n' \
+     | npx wrangler pages secret put SMALLEST_API_KEY --project-name vaani
+   ```
+4. Redeploy so the new secret takes effect: push any commit, or retry the latest deployment in the dashboard.
+
+### Rotate the voice access code
 
 ```bash
-npm run dev:quota     # Worker + Durable Object on :8789 (local SQLite)
-npm run dev:full      # build + `wrangler pages dev dist --do VAANI_QUOTA_DO=QuotaLedger@vaani-quota` on :8788
+python3 -c "import secrets; print(secrets.token_urlsafe(18))" > .local-secrets/production-access-code.txt
+tr -d '\n' < .local-secrets/production-access-code.txt | npx wrangler pages secret put VAANI_ACCESS_TOKEN --project-name vaani
 ```
 
-`npm run dev` (Vite, port 5173) has no Functions, so it shows the credential-free typing mode.
+Then redeploy. Testers need the new code.
+
+### Emergency: turn off paid voice immediately
+
+Use either method. Both take effect within about a minute, and the app keeps working by typing.
+
+- **Fastest, no build needed.** Delete the key secret, then redeploy:
+  ```bash
+  npx wrangler pages secret delete SMALLEST_API_KEY --project-name vaani
+  ```
+  Then retry the latest deployment in the dashboard (Workers & Pages → vaani → Deployments → ⋯ → Retry deployment).
+- **In Git.** Set `PAID_SPEECH_ENABLED = "false"` in `wrangler.toml`, then commit and push.
+
+**Also revoke the key in the Smallest.ai console** if you suspect misuse.
+
+### Roll back a bad release
+
+Dashboard → Workers & Pages → **vaani** → **Deployments** → choose an earlier successful production deployment → **⋯ → Rollback to this deployment**. Rollback is instant.
+
+To make it permanent, `git revert` the bad commit on `main` and push. Never force-push.
+
+## Costs and plan
+
+Everything runs on the **Cloudflare Free plan**:
+
+- **Pages:** 500 builds per month, one build at a time, 20-minute build timeout.
+- **Functions:** count toward the Workers allowance of 100,000 requests per day. Static assets are free.
+- **Durable Objects:** SQLite-backed only. 100,000 requests per day and 5 GB of storage.
+
+Exceeding a free limit makes requests fail. It does not cause charges.
+
+The only paid exposure is **Smallest.ai usage**, which the ledger caps at about $0.25 per day and $0.90 in total.
+
+## Local development (unchanged behaviour)
+
+```bash
+npm run dev           # Vite on :5173, no Functions → credential-free typing mode
+npm run dev:quota     # terminal 1: ledger Worker + Durable Object on :8789 (local SQLite)
+npm run dev:full      # terminal 2: build + `wrangler pages dev` on :8788 (reads wrangler.toml; .dev.vars overrides vars locally)
+```
+
+## Re-creating from scratch (reference)
+
+1. **Log in with minimal scopes:**
+   ```bash
+   npx wrangler login --use-keyring --scopes account:read user:read workers:write workers_scripts:write pages:write workers_tail:read
+   ```
+2. **Create the `workers.dev` subdomain** by opening Workers & Pages in the dashboard once (required before the first Worker deploy). Then deploy the ledger:
+   ```bash
+   npx wrangler deploy -c workers/quota/wrangler.toml
+   ```
+3. **Authorise GitHub (dashboard, one time).** Workers & Pages → Create → Pages → Connect to Git → install the Cloudflare app on `SparshSunilNaik` for the Vaani repo.
+4. **Create the Git-integrated project** (dashboard *Connect to Git*, or API `POST /accounts/{id}/pages/projects`):
+   - name `vaani`
+   - production branch `main`
+   - build `npm run build`, output `dist`
+   - preview deployments `none`
+
+   **Do not use `wrangler pages project create`.** It makes a Direct Upload project, and those can never be converted to Git integration.
+5. **Set the secrets** (above), then push to `main` or trigger a deployment.

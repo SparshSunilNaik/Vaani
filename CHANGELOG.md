@@ -2,6 +2,17 @@
 
 Versions follow `MAJOR.MINOR.PATCH[-rc.N]`. The version lives in `package.json`. Git tags are created only after the owner accepts a release candidate.
 
+## Deployment — 28 Nov 2026
+
+The release candidate is deployed to **https://vaani-2gz.pages.dev**: a Git-integrated Cloudflare Pages project `vaani` with auto-deploy from `main`, plus the `vaani-quota` Durable Object Worker. Free plan.
+
+- Voice is on behind the access code.
+- Budgets: $0.25/day and $0.90 lifetime. These are lower than the defaults, to keep cumulative testing under $1.
+- Configuration is in the committed root `wrangler.toml`; secrets are encrypted Pages secrets.
+- Owner-accepted exception: the Smallest.ai key was not rotated.
+
+Code changes are limited to deployment configuration: Pages `wrangler.toml`, `.node-version`, `preview_urls = false` on the ledger Worker, and test-script options for production. No feature changes.
+
 ## v0.3.0-rc.1 — 28 Nov 2026 (release candidate, feature-frozen)
 
 **Speech: Smallest.ai only**
@@ -39,9 +50,9 @@ Versions follow `MAJOR.MINOR.PATCH[-rc.N]`. The version lives in `package.json`.
 
 **Known open items before v0.3.0**
 
-- The Smallest.ai API key must be **rotated** (it was exposed in an AI conversation).
+- The Smallest.ai API key should be **rotated** (it was exposed in an AI conversation). The owner deployed with it as an accepted exception.
 - Human acceptance testing is **pending** (`docs/ACCEPTANCE.md`).
-- Not deployed.
+- Deployed (see above). The final `v0.3.0` tag awaits the owner's acceptance.
 
 ## v0.2.0 — 28 Nov 2026 (`24a9f51`)
 

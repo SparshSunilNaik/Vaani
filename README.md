@@ -12,6 +12,12 @@
 > Built solo for **Scaler × Wispr Flow — "India Runs on Voice"** (Round 2). It uses **fictional sample forms**. Nothing is submitted anywhere.
 >
 > **Release candidate `v0.3.0-rc.1` — feature-frozen.** See [CHANGELOG](CHANGELOG.md) and [acceptance checklist](docs/ACCEPTANCE.md).
+>
+> **Live:** **https://vaani-2gz.pages.dev** (Cloudflare Pages).
+> - Typing mode works for everyone.
+> - Voice (Smallest.ai) needs an access code shared with judges and testers. It is not a public sign-up.
+>
+> Details: [deployment](docs/CLOUDFLARE-DEPLOYMENT.md).
 
 ![Conversation screen](docs/screenshots/conversation-desktop.png)
 

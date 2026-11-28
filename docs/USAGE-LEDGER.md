@@ -44,9 +44,11 @@ Estimated from published pay-as-you-go prices on 2026-11-28 (Pulse ≈ $0.003–
 | 2026-11-28T15:12:22Z | Lightning TTS in-app check after chunking (kn intro + question) | 225 chars | 0.00439 | done |
 | ≈2026-11-28T15:31Z | Lightning TTS via Durable Object ledger integration check (session 3) | 27 chars | 0.00053 | done |
 | ≈2026-11-28T15:45Z | Pulse STT, acoustic smoke test of simplified app (2 turns, ≤12 s each) (session 3) | ≤0.4 min | 0.00160 (upper bound) | done |
+| ≈2026-11-28T16:30Z | PRODUCTION check (session 4): Lightning TTS ×3 (en/hi/kn) + Pulse STT ×3 round trip via vaani-2gz.pages.dev | 192 chars + ~16 s | 0.00448 | done |
+| 2026-11-28T16:33:35Z | PRODUCTION acoustic check (session 4): real Chrome + physical mic → vaani-2gz.pages.dev, Pulse STT (3 turns, ≤12 s each) | ≤0.6 min | 0.00240 (upper bound) | done |
 
 ## Total
 
-**Estimated cumulative total: $0.0483** of the $1.00 development budget (about 4.8%). These are upper-bound estimates from published prices; the Smallest.ai console is the source of truth.
+**Estimated cumulative total: $0.0552** of the $1.00 approved testing budget (about 5.5%). These are upper-bound estimates from published prices; the Smallest.ai console is the source of truth.
 
-Session 3 (v0.3.0-rc.1) added one Lightning call to verify the Durable Object ledger integration, plus a two-utterance acoustic smoke test. The lifetime-cap refusal tests made no upstream calls.
+Session 4 (production deployment) added: a zero-spend ledger verification (all requests refused before upstream), a three-language TTS→STT round trip, and a three-utterance acoustic check through the live site. Production's own Durable Object ledger caps further spend at $0.25/day and $0.90 lifetime.
