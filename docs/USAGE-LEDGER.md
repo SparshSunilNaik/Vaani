@@ -46,9 +46,10 @@ Estimated from published pay-as-you-go prices on 2026-11-28 (Pulse ≈ $0.003–
 | ≈2026-11-28T15:45Z | Pulse STT, acoustic smoke test of simplified app (2 turns, ≤12 s each) (session 3) | ≤0.4 min | 0.00160 (upper bound) | done |
 | ≈2026-11-28T16:30Z | PRODUCTION check (session 4): Lightning TTS ×3 (en/hi/kn) + Pulse STT ×3 round trip via vaani-2gz.pages.dev | 192 chars + ~16 s | 0.00448 | done |
 | 2026-11-28T16:33:35Z | PRODUCTION acoustic check (session 4): real Chrome + physical mic → vaani-2gz.pages.dev, Pulse STT (3 turns, ≤12 s each) | ≤0.6 min | 0.00240 (upper bound) | done |
+| ≈2026-11-28T17:10Z | PRODUCTION "not speaking" investigation and fix verification: Lightning TTS, intro + first question ×9 sessions (en/hi/kn, Chrome + WebKit) + one read-back | ≈2,450 chars | 0.04780 (estimate) | done |
 
 ## Total
 
-**Estimated cumulative total: $0.0552** of the $1.00 approved testing budget (about 5.5%). These are upper-bound estimates from published prices; the Smallest.ai console is the source of truth.
+**Estimated cumulative total: $0.1030** of the $1.00 approved testing budget (about 10.3%). These are upper-bound estimates from published prices; the Smallest.ai console is the source of truth.
 
-Session 4 (production deployment) added: a zero-spend ledger verification (all requests refused before upstream), a three-language TTS→STT round trip, and a three-utterance acoustic check through the live site. Production's own Durable Object ledger caps further spend at $0.25/day and $0.90 lifetime.
+Production's own Durable Object ledger independently caps spend through Vaani at $0.25/day and $0.90 lifetime.
