@@ -19,6 +19,12 @@ export interface Env {
   SMALLEST_API_KEY?: string
   /** Shared access token required in the `x-vaani-access` header for paid speech. */
   VAANI_ACCESS_TOKEN?: string
+  /**
+   * "open" = no access code needed (owner decision for the hackathon demo). Only honoured
+   * when the ATOMIC Durable Object ledger is bound, so spend stays strictly capped.
+   * Anything else = the access code is required.
+   */
+  VOICE_ACCESS?: string
   /** Must be exactly "true" to enable paid speech at all. */
   PAID_SPEECH_ENABLED?: string
   /**

@@ -15,7 +15,7 @@
 >
 > **Live:** **https://vaani-2gz.pages.dev** (Cloudflare Pages).
 > - Typing mode works for everyone.
-> - Voice (Smallest.ai) needs an access code shared with judges and testers. It is not a public sign-up.
+> - Voice (Smallest.ai) needs only the "Allow voice" consent. There is no access code (owner decision for the demo); spending is strictly capped by the atomic ledger.
 >
 > Details: [deployment](docs/CLOUDFLARE-DEPLOYMENT.md).
 
@@ -86,8 +86,8 @@ Details: [Architecture](docs/ARCHITECTURE.md).
 - Answers stay **in this browser**. Vaani never stores audio. Personal read-back audio is never cached.
 - Voice is **opt-in**. Your recorded answer and Vaani's replies (which can repeat your answers) go through Vaani's server to **Smallest.ai**, a third-party speech service.
 - **The API key lives only on the server** (Cloudflare encrypted secret or the git-ignored `.dev.vars`). It never reaches the browser bundle.
-- Paid speech requires all of: the enable flag, the key, an **access code**, and the **atomic Durable Object ledger**. Daily, lifetime and per-client caps are checked *before* each paid call, and the server fails closed if the ledger is unreachable.
-- **Unrestricted public voice access is not approved.** Share the access code only with judges and testers. See [deployment](docs/CLOUDFLARE-DEPLOYMENT.md).
+- Paid speech requires the enable flag, the key and the **atomic Durable Object ledger**. An access code is optional: it is off in the live demo (`VOICE_ACCESS=open`), and open mode is only allowed with the atomic ledger. Daily, lifetime and per-client caps are checked *before* each paid call, and the server fails closed if the ledger is unreachable.
+- Voice is open on the live demo (owner decision). Worst-case spend through Vaani is bounded by the caps. See [deployment](docs/CLOUDFLARE-DEPLOYMENT.md).
 
 ## Speech evidence (indicative)
 

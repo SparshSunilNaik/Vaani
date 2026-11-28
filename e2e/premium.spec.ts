@@ -180,3 +180,23 @@ test('a tab opened while voice was off picks up voice when the user reaches the 
   await expect(page.getByTestId('mic')).toBeVisible()
   await expect(page.getByTestId('tts-toggle')).toBeVisible()
 })
+
+test('open voice access: no access-code field; voice works after consent alone', async ({ page }) => {
+  await page.route('**/api/speech/config', (r) => r.fulfill({ json: { ...CONFIG, requiresAccessToken: false } }))
+  let sttCalls = 0
+  await page.route('**/api/speech/stt*', (r) => {
+    sttCalls++
+    return ok('My name is Ananya Rao')(r)
+  })
+  await page.route('**/api/speech/tts', audio)
+  await page.goto('/')
+  await page.getByTestId('start').click()
+  await page.getByTestId('lang-en').click()
+  await page.getByTestId('lang-continue').click()
+  await expect(page.getByTestId('access-code')).toHaveCount(0)
+  await page.getByTestId('speech-consent').check()
+  await page.getByTestId('begin').click()
+  await recordAndStop(page)
+  await expect(page.getByTestId('vaani-prompt')).toContainText('Ananya Rao')
+  expect(sttCalls).toBe(1)
+})

@@ -13,6 +13,9 @@ compatibility_date = "2026-11-01"
 # Voice (paid Smallest.ai speech). Must be exactly "true" to enable; also requires both
 # secrets and the quota ledger binding below. EMERGENCY DISABLE: set to "false" and push.
 PAID_SPEECH_ENABLED = "true"
+# Owner decision (hackathon demo): no access code. Allowed only because the atomic ledger below
+# caps spend. To require the code again, set this to "code" (VAANI_ACCESS_TOKEN secret is kept).
+VOICE_ACCESS = "open"
 # Estimated spend caps, enforced atomically by the vaani-quota Durable Object.
 DAILY_BUDGET_USD = "0.25"
 LIFETIME_BUDGET_USD = "0.90"
@@ -27,6 +30,7 @@ script_name = "vaani-quota"
 # Preview deployments: voice is never enabled. (Non-inheritable keys must all be restated here.)
 [env.preview.vars]
 PAID_SPEECH_ENABLED = "false"
+VOICE_ACCESS = "code"
 DAILY_BUDGET_USD = "0"
 LIFETIME_BUDGET_USD = "0"
 PER_CLIENT_DAILY_REQUESTS = "0"

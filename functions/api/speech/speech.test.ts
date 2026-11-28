@@ -239,3 +239,23 @@ describe('POST /api/speech/tts', () => {
     expect((await call(tts, ttsReq({ text: 'hello', lang: 'en' }), env())).body.error).toBe('upstream_error')
   })
 })
+
+describe('open voice access (VOICE_ACCESS=open)', () => {
+  it('needs no access code when the atomic ledger is bound, and still enforces caps', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ transcription: 'ok' })))
+    const e = env({ VOICE_ACCESS: 'open', VAANI_ACCESS_TOKEN: undefined, LIFETIME_BUDGET_USD: '0.0001' })
+    const cfg = await call(config, new Request('http://localhost/api/speech/config'), e)
+    expect(cfg.body).toMatchObject({ requiresAccessToken: false, stt: { available: true } })
+    expect((await call(stt, sttReq(wav(1), 'en', { 'x-vaani-access': '' }), e)).res.status).toBe(200)
+    expect((await call(stt, sttReq(wav(1), 'en', { 'x-vaani-access': '' }), e)).body).toEqual({ error: 'quota_exceeded', scope: 'lifetime' })
+  })
+  it('is refused without the atomic ledger (KV is never enough for open access)', async () => {
+    const e = env({ VOICE_ACCESS: 'open', VAANI_ACCESS_TOKEN: undefined, VAANI_QUOTA_DO: undefined, VAANI_QUOTA: kv(), ALLOW_KV_QUOTA: 'true' })
+    const cfg = await call(config, new Request('http://localhost/api/speech/config'), e)
+    expect(cfg.body).toMatchObject({ requiresAccessToken: true, stt: { available: false, reason: 'missing_access_token' } })
+  })
+  it('still rejects cross-origin calls', async () => {
+    const e = env({ VOICE_ACCESS: 'open' })
+    expect((await call(stt, sttReq(wav(1), 'en', { origin: 'https://evil.example' }), e)).body.error).toBe('access_denied')
+  })
+})

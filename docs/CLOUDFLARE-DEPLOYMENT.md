@@ -16,7 +16,11 @@ Nothing else in the account was created or changed. No DNS records, custom domai
 
 ## Voice status (28 Nov 2026)
 
-- **Voice is ON in production behind the access code**: `PAID_SPEECH_ENABLED="true"`, both secrets set, ledger bound.
+- **Voice is ON in production with NO access code** (`VOICE_ACCESS = "open"`). This was the owner's decision for the hackathon demo, to remove friction.
+  - Anyone with the URL can use voice.
+  - Spend through Vaani stays strictly bounded by the **atomic** Durable Object ledger: $0.25/day, $0.90 lifetime, 80 requests per visitor per day.
+  - Open mode is refused by the server unless that ledger is bound.
+  - To require the code again, set `VOICE_ACCESS = "code"` in `wrangler.toml` and push. The `VAANI_ACCESS_TOKEN` secret is kept.
 - **Owner-accepted exception.** The Smallest.ai key was **not rotated**, although it appeared in an earlier AI conversation. The owner explicitly instructed deployment with it: the key belongs to a friend, who has no other key.
 - **Residual risk.** Vaani's caps limit spending *through Vaani* only. Anyone holding the key could call Smallest.ai directly. Rotate it as soon as a new key can be created (procedure below).
 
@@ -66,7 +70,7 @@ Limitations:
 
 - Costs are **estimates** from published prices (Pulse ≈ $0.004/min, Lightning Pro ≈ $0.195/10K characters). The Smallest.ai console is the source of truth.
 - The per-client limit uses a hashed IP, which is a weak per-person signal. The global caps are the real bound.
-- Voice access is protected by **one shared access code**, not per-user accounts. **Unrestricted public voice access is not approved.** Share the code only with judges and testers.
+- Voice access is **open** (owner decision). Abuse can at most use up the daily or lifetime allowance; it cannot exceed it. The per-visitor limit is keyed on a hashed IP, which is weak, so the global caps are the real bound.
 
 ## Routine procedures
 
