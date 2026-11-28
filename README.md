@@ -1,6 +1,6 @@
 # Vaani — every document should be a conversation
 
-**Vaani** (वाणी · ವಾಣಿ, "voice") helps people complete complicated Indian application forms by **speaking naturally in Kannada, Hindi or English**, including mixed-language answers. It:
+**Vaani** (वाणी · ವಾಣಿ) helps people complete complicated Indian application forms by **speaking naturally in Kannada, Hindi or English**, including mixed-language answers. It:
 
 - asks one question at a time
 - understands answers like *"ನಮ್ಮ ತಂದೆ farmer, yearly income eighty thousand"*
@@ -9,7 +9,7 @@
 - asks instead of guessing when something is ambiguous
 - produces a completed PDF **only after you confirm the important values**
 
-> Built solo for **Scaler × Wispr Flow — "India Runs on Voice"** (Round 2). It uses **fictional sample forms**. Nothing is submitted anywhere.
+> Built for **Scaler × Wispr Flow — "India Runs on Voice"**. It uses **fictional sample forms**. Nothing is submitted anywhere.
 >
 > **Release candidate `v0.3.0-rc.1` — feature-frozen.** See [CHANGELOG](CHANGELOG.md) and [acceptance checklist](docs/ACCEPTANCE.md).
 >
@@ -88,19 +88,6 @@ Details: [Architecture](docs/ARCHITECTURE.md).
 - **The API key lives only on the server** (Cloudflare encrypted secret or the git-ignored `.dev.vars`). It never reaches the browser bundle.
 - Paid speech requires the enable flag, the key and the **atomic Durable Object ledger**. An access code is optional: it is off in the live demo (`VOICE_ACCESS=open`), and open mode is only allowed with the atomic ledger. Daily, lifetime and per-client caps are checked *before* each paid call, and the server fails closed if the ledger is unreachable.
 - Voice is open on the live demo (owner decision). Worst-case spend through Vaani is bounded by the caps. See [deployment](docs/CLOUDFLARE-DEPLOYMENT.md).
-
-## Speech evidence (indicative)
-
-Measured on 28 Nov 2026 with synthetic speakers (macOS voices), a real microphone, one room and 18 utterances. This is not a benchmark. See [evaluation](docs/SPEECH-EVALUATION.md).
-
-| | Chrome built-in (removed in v0.3) | Smallest.ai Pulse |
-|---|---|---|
-| Fields correct (en / hi / kn) | 6/8 · 3/8 · 3/8 | 7/8 · 6/8 · 5/8 |
-| Critical numbers (income, phone, DOB) | 8/15 | 14/15 |
-| Spoken corrections | 1/3 | 3/3 |
-| Median end of speech → transcript | 3.9 s | 2.0 s |
-
-**Human testing:** pending. The owner's acceptance run is tracked in [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md).
 
 ## Known limitations
 
