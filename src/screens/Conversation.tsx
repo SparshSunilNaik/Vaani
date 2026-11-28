@@ -1,3 +1,4 @@
+import type React from 'react'
 import { useEffect, useRef, useState } from 'react'
 import type { Lang } from '../domain/types'
 import { progress, type Session } from '../domain/session'
@@ -86,7 +87,9 @@ export function Conversation({
   onReview,
   onBack,
   onRepeat,
+  handsFree,
 }: {
+  handsFree?: React.ReactNode
   session: Session
   voice: Voice
   micAllowed: boolean
@@ -157,6 +160,7 @@ export function Conversation({
         {/* Microphone + live transcript */}
         <section aria-label="Your answer" className="mt-8 flex flex-col items-center">
           <MicButton state={voice.state} lang={lang} onPress={onMic} disabled={!micAllowed || (!voice.recognitionSupported && !voice.simulated)} />
+          {handsFree}
           <p lang={lang} className="mt-2 min-h-7 max-w-xl text-center text-lg text-ink-2 italic" data-testid="partial">
             {voice.state === 'listening' || voice.state === 'processing' ? voice.partial : ''}
           </p>

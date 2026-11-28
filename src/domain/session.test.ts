@@ -187,6 +187,14 @@ describe('interview dialogue', () => {
     expect(s.fields.annualIncome).toMatchObject({ value: '90000', status: 'provisional' })
   })
 
+  it('accepts a Hindi "kar do" correction of a confirmed value', () => {
+    let s = started('hi')
+    s = { ...s, questionId: 'q-family' }
+    s = say(say(s, 'papa kisan hain, aay assi hazaar'), 'हां')
+    s = say(s, 'मेरी आय नब्बे हज़ार कर दो')
+    expect(s.fields.annualIncome).toMatchObject({ value: '90000', status: 'provisional', previous: '80000' })
+  })
+
   it('fills the declaration date from a documented system source', () => {
     let s = started()
     s = { ...s, questionId: 'q-declaration' }

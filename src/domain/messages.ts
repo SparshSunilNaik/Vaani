@@ -132,9 +132,9 @@ export const M = {
     () => `ಅರ್ಜಿ ಪೂರ್ಣಗೊಳಿಸಲು ಘೋಷಣೆ ಅಗತ್ಯ. ಸಿದ್ಧರಾದಾಗ "ನಾನು ಒಪ್ಪುತ್ತೇನೆ" ಎನ್ನಿ, ಅಥವಾ ಮೊದಲು ನಮೂನೆಯನ್ನು ಪರಿಶೀಲಿಸಿ.`,
   ),
   allDone: t(
-    () => `That's everything. Please review your application on the next screen and confirm the important details.`,
-    () => `बस इतना ही। अगली स्क्रीन पर अपना आवेदन देखिए और ज़रूरी जानकारी की पुष्टि कीजिए।`,
-    () => `ಇಷ್ಟೇ. ಮುಂದಿನ ಪರದೆಯಲ್ಲಿ ನಿಮ್ಮ ಅರ್ಜಿಯನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಮುಖ್ಯ ವಿವರಗಳನ್ನು ದೃಢೀಕರಿಸಿ.`,
+    () => `That's everything. Please check your application below and confirm the important details.`,
+    () => `बस इतना ही। नीचे अपना आवेदन देखिए और ज़रूरी जानकारी की पुष्टि कीजिए।`,
+    () => `ಇಷ್ಟೇ. ಕೆಳಗೆ ನಿಮ್ಮ ಅರ್ಜಿಯನ್ನು ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಮುಖ್ಯ ವಿವರಗಳನ್ನು ದೃಢೀಕರಿಸಿ.`,
   ),
   reviewUpdated: t(
     () => `Done. The form is updated.`,

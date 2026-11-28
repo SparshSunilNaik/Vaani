@@ -53,14 +53,20 @@ export function useVoice(opts: VoiceOptions) {
   const startListening = useCallback(() => {
     const o = optsRef.current
     if (!o.micAllowed) return
-    if (stateRef.current === 'speaking') {
+    const interrupting = stateRef.current === 'speaking'
+    if (interrupting) {
       speakToken.current++
       cancelSpeech()
     }
     setError(null)
     setPartial('')
     setState('listening')
-    recognizer.start(SPEECH_TAG[o.lang], {
+    stateRef.current = 'listening'
+    // After interrupting, give the audio output a moment to fall silent so the
+    // tail of Vaani's own (possibly network) voice is not captured as an answer.
+    const begin = () => {
+      if (stateRef.current !== 'listening') return
+      recognizer.start(SPEECH_TAG[o.lang], {
       onPartial: (t) => setPartial(t),
       onFinal: (t) => {
         setState('processing')
@@ -74,10 +80,14 @@ export function useVoice(opts: VoiceOptions) {
         setState((s) => (s === 'listening' ? 'idle' : s))
       },
     })
+    }
+    if (interrupting && recognizer.kind !== 'simulated') setTimeout(begin, 300)
+    else begin()
   }, [recognizer])
 
   const stopListening = useCallback(() => {
     recognizer.stop()
+    setState((s) => (s === 'listening' ? 'idle' : s))
   }, [recognizer])
 
   /** Speak a reply. Resolves after speech ends; may auto-start listening (hands-free). */

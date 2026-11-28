@@ -84,6 +84,12 @@ describe('field extraction', () => {
     expect(ex('fullName', 'ನನ್ನ ಹೆಸರು ಅನನ್ಯಾ ರಾವ್')?.value).toBe('ಅನನ್ಯಾ ರಾವ್')
     expect(ex('fullName', 'मेरा नाम अनन्या राव है')?.value).toBe('अनन्या राव')
   })
+  it('does not store a framing phrase alone when the recogniser cut off the name', () => {
+    // Observed with real Chrome kn-IN recognition: "ನನ್ನ ಹೆಸರು" (my name) with the name itself missing.
+    expect(ex('fullName', 'ನನ್ನ ಹೆಸರು')).toBeNull()
+    expect(ex('fullName', 'my name is')).toBeNull()
+    expect(ex('fullName', 'मेरा नाम')).toBeNull()
+  })
   it('does not treat a bare "yes" as a name', () => {
     expect(ex('fullName', 'yes', false, true)).toBeNull()
   })

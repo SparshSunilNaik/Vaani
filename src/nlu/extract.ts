@@ -55,8 +55,8 @@ function findConcept(text: string, concepts: Concept[]): { concept: Concept; for
 const LEAD_PATTERNS: RegExp[] = [
   /^(okay|ok|so|well|um+|uh+|yes|haan|ji|ಹಾಂ|ಸರಿ|no|nope|nahi|nahin|नहीं|ಇಲ್ಲ|actually|sorry|wait)\s+/,
   /^(it should be|it's|it is|its|that is|that's)\s+/,
-  /^(my )?(full )?name is\s+/, /^(i am|i'm|im|this is|it is|it's|its|myself|call me)\s+/,
-  /^(mera|meri)\s+(pura\s+|poora\s+)?naam\s+/, /^(मेरा|मेरी)\s+(पूरा\s+)?नाम\s+/, /^ನನ್ನ\s+(ಪೂರ್ಣ\s+)?ಹೆಸರು\s+/,
+  /^(my )?(full )?name(\s+is)?(\s+|$)/, /^(i am|i'm|im|this is|it is|it's|its|myself|call me)(\s+|$)/,
+  /^(mera|meri)\s+(pura\s+|poora\s+)?naam(\s+|$)/, /^(मेरा|मेरी)\s+(पूरा\s+)?नाम(\s+|$)/, /^ನನ್ನ\s+(ಪೂರ್ಣ\s+)?ಹೆಸರು(\s+|$)/,
   /^(i study|i am studying|i'm studying|i study at|studying|i go to|i am in|i'm in|i am at|my college is|my college name is|college name is|the college is|my institution is)\s+(at|in)?\s*/,
   /^(main|mai|मैं)\s+/, /^ನಾನು\s+/,
   /^(i live in|i am from|i'm from|i stay in|we live in|my district is|district is|i'm living in|i am living in)\s+/,

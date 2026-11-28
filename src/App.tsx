@@ -99,7 +99,7 @@ export default function App() {
           <div className="ml-auto flex items-center gap-1">
             {inConversation && (
               <label className="btn-ghost hidden cursor-pointer items-center gap-2 rounded-full text-sm sm:inline-flex">
-                <input type="checkbox" className="size-4 accent-[var(--color-jade)]" checked={settings.tts} onChange={(e) => setSettings({ tts: e.target.checked })} />
+                <input type="checkbox" className="size-4 accent-[var(--color-jade)]" checked={settings.tts} onChange={(e) => setSettings({ tts: e.target.checked })} data-testid="tts-toggle" />
                 {tr('voiceOn', lang)}
               </label>
             )}
@@ -165,8 +165,8 @@ export default function App() {
         )}
         {session.stage === 'interview' && (
           <>
-            <HandsFreeToggle lang={lang} on={settings.handsFree} disabled={!settings.voiceConsent} onChange={(v) => setSettings({ handsFree: v })} />
             <Conversation
+              handsFree={<HandsFreeToggle lang={lang} on={settings.handsFree} disabled={!settings.voiceConsent} onChange={(v) => setSettings({ handsFree: v })} />}
               session={session}
               voice={voice}
               micAllowed={settings.voiceConsent}
@@ -206,8 +206,8 @@ export default function App() {
 
 function HandsFreeToggle({ lang, on, disabled, onChange }: { lang: Lang; on: boolean; disabled: boolean; onChange: (v: boolean) => void }) {
   return (
-    <div className="mx-auto -mb-1 flex max-w-6xl justify-end px-4 sm:px-6">
-      <label className={`inline-flex items-center gap-2 text-sm text-ink-2 ${disabled ? 'opacity-50' : 'cursor-pointer'}`}>
+    <div className="flex justify-center">
+      <label className={`inline-flex min-h-11 items-center gap-2 text-sm text-ink-2 ${disabled ? 'opacity-50' : 'cursor-pointer'}`}>
         <input type="checkbox" className="size-4 accent-[var(--color-jade)]" checked={on && !disabled} disabled={disabled} onChange={(e) => onChange(e.target.checked)} data-testid="hands-free" />
         {tr('handsFree', lang)}
       </label>

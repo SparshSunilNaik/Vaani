@@ -4,8 +4,7 @@ import type { Session } from '../domain/session'
 import { FORMS, getForm } from '../domain/forms'
 import { Icon, Notice, PaperForm } from '../ui/components'
 import { tr } from '../ui/strings'
-import { identifyTemplate } from '../pdf/buildPdf'
-import { blankTemplateBlob, triggerDownload } from '../pdf/browser'
+import { blankTemplateBlob, identifyUpload, triggerDownload } from '../pdf/browser'
 
 export function DocumentScreen({
   session,
@@ -32,7 +31,7 @@ export function DocumentScreen({
   const onFile = async (file: File) => {
     const bytes = new Uint8Array(await file.arrayBuffer())
     const isPdf = bytes.length > 4 && String.fromCharCode(...bytes.slice(0, 5)) === '%PDF-'
-    const match = isPdf ? await identifyTemplate(bytes, FORMS) : null
+    const match = isPdf ? await identifyUpload(bytes, FORMS) : null
     if (match) {
       onChooseForm(match.id)
       setUpload({ tone: 'ok', text: `Recognised “${file.name}” as Vaani's supported template: ${match.title.en}.` })

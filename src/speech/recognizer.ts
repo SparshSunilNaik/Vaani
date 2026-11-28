@@ -61,6 +61,11 @@ export function mapError(code: string): RecognizerErrorKind | null {
   }
 }
 
+/** End the turn after this much silence following speech. */
+export const END_SILENCE_MS = 1600
+/** Hard cap on a single listening turn. */
+export const MAX_TURN_MS = 30000
+
 export class WebSpeechRecognizer implements Recognizer {
   readonly kind = 'webspeech' as const
   private rec: SR | null = null
@@ -81,32 +86,44 @@ export class WebSpeechRecognizer implements Recognizer {
     this.rec = rec
     rec.lang = lang
     rec.interimResults = true
-    rec.continuous = false
+    // Continuous mode so a natural pause ("My name is … Ananya Rao") does not end the
+    // turn; we end it ourselves after a stretch of silence following speech.
+    rec.continuous = true
     rec.maxAlternatives = 1
     let finalText = ''
+    let interimText = ''
     let finalConf: number | null = null
     let delivered = false
+    let silenceTimer: ReturnType<typeof setTimeout> | undefined
+    const maxTimer = setTimeout(() => rec.stop(), MAX_TURN_MS)
     rec.onstart = () => h.onStart?.()
     rec.onresult = (ev: any) => {
       let interim = ''
       for (let i = ev.resultIndex; i < ev.results.length; i++) {
         const r = ev.results[i]
         if (r.isFinal) {
-          finalText += r[0].transcript
+          finalText += (finalText ? ' ' : '') + r[0].transcript.trim()
           finalConf = typeof r[0].confidence === 'number' && r[0].confidence > 0 ? r[0].confidence : null
         } else interim += r[0].transcript
       }
-      h.onPartial?.((finalText + ' ' + interim).trim())
+      interimText = interim.trim()
+      h.onPartial?.((finalText + ' ' + interimText).trim())
+      clearTimeout(silenceTimer)
+      silenceTimer = setTimeout(() => rec.stop(), END_SILENCE_MS)
     }
     rec.onerror = (ev: any) => {
       const kind = mapError(ev.error)
       if (kind) h.onError?.(kind, ev.message)
     }
     rec.onend = () => {
+      clearTimeout(silenceTimer)
+      clearTimeout(maxTimer)
       if (this.rec === rec) this.rec = null
-      if (!delivered && finalText.trim()) {
+      // If stopped mid-phrase, Chrome may not finalise the last interim result; keep it.
+      const text = (finalText + ' ' + interimText).trim()
+      if (!delivered && text) {
         delivered = true
-        h.onFinal?.(finalText.trim(), finalConf)
+        h.onFinal?.(text, finalConf)
       }
       h.onEnd?.()
     }

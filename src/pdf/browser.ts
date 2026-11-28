@@ -1,5 +1,5 @@
 import type { FieldState, FormDef } from '../domain/types'
-import { buildPdf, type IndicImage } from './buildPdf'
+import type { IndicImage } from './buildPdf'
 import { initFields } from '../domain/session'
 
 let fontCache: Promise<{ regular: Uint8Array; bold: Uint8Array }> | null = null
@@ -41,6 +41,7 @@ async function renderIndic(text: string, fontPx: number, color: string): Promise
 }
 
 export async function makePdfBlob(form: FormDef, fields: Record<string, FieldState>, blank = false): Promise<Blob> {
+  const { buildPdf } = await import('./buildPdf') // pdf-lib + fontkit load on demand
   const bytes = await buildPdf(form, fields, { fonts: await loadFonts(), renderIndic, generatedAt: new Date(), blank })
   return new Blob([bytes as BlobPart], { type: 'application/pdf' })
 }
@@ -58,4 +59,9 @@ export function triggerDownload(blob: Blob, filename: string) {
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
+export async function identifyUpload(bytes: Uint8Array, forms: FormDef[]) {
+  const { identifyTemplate } = await import('./buildPdf')
+  return identifyTemplate(bytes, forms)
 }
