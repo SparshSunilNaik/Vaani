@@ -61,8 +61,12 @@ export function useVoice(opts: VoiceOptions) {
     tts.cancel()
   }, [tts])
 
+  /** Unlock audio playback; call synchronously from click/tap handlers (Safari autoplay policy). */
+  const unlockAudio = useCallback(() => tts.unlock(), [tts])
+
   const startListening = useCallback(() => {
     const o = optsRef.current
+    tts.unlock()
     if (!o.micAllowed) return
     const interrupting = stateRef.current === 'speaking'
     if (interrupting) stopPlayback()
@@ -91,7 +95,7 @@ export function useVoice(opts: VoiceOptions) {
     // After interrupting playback, let the speaker fall silent before recording.
     if (interrupting && recognizer.kind !== 'simulated') setTimeout(begin, 300)
     else begin()
-  }, [recognizer, stopPlayback])
+  }, [recognizer, stopPlayback, tts])
 
   /** Tap while listening: send what was said so far. */
   const stopListening = useCallback(() => recognizer.stop(), [recognizer])
@@ -136,8 +140,9 @@ export function useVoice(opts: VoiceOptions) {
   )
 
   const retrySpeak = useCallback(() => {
+    tts.unlock()
     if (ttsFailed) void speak(ttsFailed)
-  }, [ttsFailed, speak])
+  }, [ttsFailed, speak, tts])
 
   const interrupt = useCallback(() => {
     stopPlayback()
@@ -162,6 +167,7 @@ export function useVoice(opts: VoiceOptions) {
     voicesConfigured: tts.available(opts.lang),
     ttsFailed,
     retrySpeak,
+    unlockAudio,
     startListening,
     stopListening,
     cancelListening,

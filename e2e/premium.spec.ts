@@ -161,3 +161,22 @@ test('tapping the mic while Vaani speaks stops playback before recording (no sel
   await mic.click()
   await expect(page.getByTestId('vaani-prompt')).toContainText('Ananya Rao')
 })
+
+test('a tab opened while voice was off picks up voice when the user reaches the Form step', async ({ page }) => {
+  let calls = 0
+  await page.route('**/api/speech/config', (r) => {
+    calls++
+    return calls === 1
+      ? r.fulfill({ json: { ...CONFIG, stt: { ...CONFIG.stt, available: false }, tts: { ...CONFIG.tts, available: false, voices: {} } } })
+      : r.fulfill({ json: CONFIG })
+  })
+  await page.route('**/api/speech/tts', audio)
+  await page.goto('/')
+  await page.getByTestId('start').click()
+  await page.getByTestId('lang-en').click()
+  await page.getByTestId('lang-continue').click()
+  await expect(page.getByTestId('voice-panel')).toHaveAttribute('data-voice', 'available')
+  await consentAndBegin(page)
+  await expect(page.getByTestId('mic')).toBeVisible()
+  await expect(page.getByTestId('tts-toggle')).toBeVisible()
+})

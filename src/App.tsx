@@ -31,12 +31,20 @@ export default function App() {
 
   const [speechConfig, setSpeechConfig] = useState<SpeechConfig | null>(null)
   const [configLoaded, setConfigLoaded] = useState(false)
+  // Re-check voice availability on load AND each time the user reaches the Language/Form steps,
+  // so a tab opened before voice was enabled (or while it was off) does not stay voiceless.
+  const stageForConfig = session.stage === 'language' || session.stage === 'document' ? session.stage : 'other'
   useEffect(() => {
+    let alive = true
     fetchSpeechConfig().then((c) => {
-      setSpeechConfig(c)
+      if (!alive) return
+      setSpeechConfig((prev) => c ?? prev)
       setConfigLoaded(true)
     })
-  }, [])
+    return () => {
+      alive = false
+    }
+  }, [stageForConfig])
   // Smallest.ai is the only speech service. Voice needs a configured server AND consent.
   // (?simulate=1 is an explicitly labelled automated-test mode.)
   const simulated = isSimulationRequested()
@@ -85,11 +93,13 @@ export default function App() {
   }, [session.stage])
 
   const answer = (text: string, source: 'typed') => {
+    voice.unlockAudio()
     voice.interrupt()
     dispatch({ type: 'UTTERANCE', text, source, now: Date.now() })
   }
 
   const repeat = () => {
+    voice.unlockAudio()
     const last = [...session.transcript].reverse().find((x) => x.role === 'vaani')
     if (last) voice.speak(last.text)
   }
@@ -119,9 +129,19 @@ export default function App() {
           <div className="hidden min-w-0 flex-1 md:block">{session.stage !== 'start' && <Stepper stage={session.stage} lang={lang} />}</div>
           <div className="ml-auto flex items-center gap-1">
             {inConversation && voice.voicesConfigured && settings.speechConsent && (
-              <label className="btn-ghost hidden cursor-pointer items-center gap-2 rounded-full text-sm sm:inline-flex">
-                <input type="checkbox" className="size-4 accent-[var(--color-jade)]" checked={settings.tts} onChange={(e) => setSettings({ tts: e.target.checked })} data-testid="tts-toggle" />
-                {tr('voiceOn', lang)}
+              <label className="btn-ghost inline-flex cursor-pointer items-center gap-2 rounded-full text-sm" title={tr('voiceOn', lang)}>
+                <input
+                  type="checkbox"
+                  className="size-4 accent-[var(--color-jade)]"
+                  checked={settings.tts}
+                  onChange={(e) => {
+                    voice.unlockAudio()
+                    setSettings({ tts: e.target.checked })
+                  }}
+                  data-testid="tts-toggle"
+                />
+                <span aria-hidden className="sm:hidden">🔊</span>
+                <span className="sr-only sm:not-sr-only">{tr('voiceOn', lang)}</span>
               </label>
             )}
             {session.stage !== 'start' && session.stage !== 'language' && (
@@ -187,7 +207,10 @@ export default function App() {
             setSettings={setSettings}
             speechConfig={speechConfig}
             onChooseForm={(id) => dispatch({ type: 'CHOOSE_FORM', formId: id })}
-            onBegin={() => dispatch({ type: 'BEGIN_INTERVIEW', now: Date.now() })}
+            onBegin={() => {
+              voice.unlockAudio() // inside the click, so Vaani may speak its opening question (Safari)
+              dispatch({ type: 'BEGIN_INTERVIEW', now: Date.now() })
+            }}
             onBack={() => dispatch({ type: 'BACK', now: Date.now() })}
           />
         )}

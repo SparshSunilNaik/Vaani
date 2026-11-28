@@ -9,6 +9,10 @@
  */
 import type { Lang } from '../domain/types'
 import { synthesize } from './serverApi'
+import { encodeWav } from './audio'
+
+/** 50 ms of silence used to unlock audio playback inside a user gesture. */
+const SILENT_WAV = encodeWav(new Float32Array(800))
 
 export type SpeakResult = 'ended' | 'cancelled' | 'unavailable' | 'failed'
 
@@ -51,7 +55,6 @@ export function chunkText(text: string, max = CHUNK_CHARS): string[] {
 
 export class LightningTTS implements SpeechSynthesisProvider {
   readonly kind = 'lightning' as const
-  private audio: HTMLAudioElement | null = null
   private ctrl: AbortController | null = null
   private finish: ((r: SpeakResult) => void) | null = null
   private cache = new Map<string, Blob>()
@@ -94,23 +97,60 @@ export class LightningTTS implements SpeechSynthesisProvider {
     return r.audio
   }
 
+  /**
+   * One shared <audio> element. Safari (macOS and iOS) only lets audio start
+   * inside a user gesture, but Vaani's replies arrive ~1.5 s after the click.
+   * unlock() plays a tiny silent clip on this element *during* the gesture;
+   * later replies reuse the same, now-unlocked element, so they are allowed.
+   */
+  private el: HTMLAudioElement | null = null
+  private silentUrl: string | null = null
+
+  private element(): HTMLAudioElement | null {
+    if (typeof Audio === 'undefined') return null
+    this.el ??= new Audio()
+    return this.el
+  }
+
+  /** Call synchronously inside a click/tap handler (Begin, mic, Yes/No, Send, Repeat). */
+  unlock() {
+    const el = this.element()
+    if (!el || this.unlocked) return
+    this.silentUrl ??= URL.createObjectURL(new Blob([SILENT_WAV as BlobPart], { type: 'audio/wav' }))
+    el.src = this.silentUrl
+    el.play().then(
+      () => {
+        this.unlocked = true
+      },
+      () => {},
+    )
+  }
+  private unlocked = false
+
   private play(blob: Blob, ctrl: AbortController): Promise<SpeakResult> {
-    if (typeof Audio === 'undefined') return Promise.resolve('unavailable')
+    const audio = this.element()
+    if (!audio) return Promise.resolve('unavailable')
     return new Promise((resolve) => {
       const url = URL.createObjectURL(blob)
-      const audio = new Audio(url)
-      this.audio = audio
+      let done = false
       const end = (r: SpeakResult) => {
+        if (done) return
+        done = true
+        audio.onended = null
+        audio.onerror = null
         URL.revokeObjectURL(url)
-        if (this.audio === audio) this.audio = null
         ctrl.signal.removeEventListener('abort', onAbort)
         resolve(r)
       }
-      const onAbort = () => end('cancelled')
+      const onAbort = () => {
+        audio.pause()
+        end('cancelled')
+      }
       ctrl.signal.addEventListener('abort', onAbort)
       audio.onended = () => end('ended')
       audio.onerror = () => end('failed')
-      audio.play().catch(() => end('failed')) // e.g. autoplay blocked
+      audio.src = url
+      audio.play().catch(() => end('failed')) // e.g. autoplay still blocked → reply shown as text with "Play again"
     })
   }
 
@@ -141,11 +181,7 @@ export class LightningTTS implements SpeechSynthesisProvider {
   cancel() {
     this.ctrl?.abort()
     this.ctrl = null
-    if (this.audio) {
-      this.audio.pause()
-      this.audio.src = ''
-      this.audio = null
-    }
+    this.el?.pause()
     this.settle('cancelled')
   }
 }
