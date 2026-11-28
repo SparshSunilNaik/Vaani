@@ -18,7 +18,7 @@
 | Capability | Status |
 |---|---|
 | Full scholarship application by voice (12 fields), end to end to PDF | ✅ |
-| Real microphone + browser speech recognition (Chrome, en-IN / hi-IN / kn-IN) | ✅ verified (see [TESTING](docs/TESTING.md#real-microphone-verification)) |
+| Real microphone + browser speech recognition (Chrome, en-IN / hi-IN / kn-IN) | ✅ verified (Hindi less consistently) (see [TESTING](docs/TESTING.md#real-microphone-verification)) |
 | One answer → several fields ("father is a farmer, income eighty thousand") | ✅ |
 | Spoken corrections that change only the named field, with read-back of the old value | ✅ |
 | Clarification instead of guessing: "eighty" → ₹80,000?, monthly → ×12?, 9-digit phone, missing year, "final year", "5th semester" | ✅ |
@@ -72,15 +72,15 @@ node scripts/real-speech-check.mjs         # macOS only: plays speech aloud, rea
 
 Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Voice support (tested on macOS, Chrome 1xx, 28 Nov 2026)
+## Voice support (tested on macOS, Google Chrome , 28 Nov 2026)
 
 See [docs/TESTING.md](docs/TESTING.md#real-microphone-verification) for the transcripts.
 
 | Language | Speech recognition (Chrome, cloud) | Spoken replies |
 |---|---|---|
-| English (en-IN) | ✅ verified with the physical mic | ✅ any English voice |
-| Hindi (hi-IN) | ✅ verified with the physical mic | ✅ Chrome "Google हिन्दी" / macOS Lekha |
-| Kannada (kn-IN) | ✅ verified with the physical mic | ⚠️ only if a Kannada voice is installed (macOS **Soumya**, Edge online voices). Chrome alone has none, and then Vaani shows text only. |
+| English (en-IN) | ✅ verified with the physical mic (name, family, correction, phone) | ✅ any English voice |
+| Hindi (hi-IN) | ✅ verified with the physical mic, but **only 1 of 4 acoustic runs** returned a transcript (likely test acoustics; re-check with a human speaker) | ✅ Chrome "Google हिन्दी" / macOS Lekha |
+| Kannada (kn-IN) | ✅ verified with the physical mic (family, **spoken correction**, name, loanwords) | ⚠️ only if a Kannada voice is installed (macOS **Soumya**, Edge online voices). Chrome alone has none, and then Vaani shows text only. |
 
 ## Privacy
 
